@@ -54,6 +54,48 @@ JOIN edge_type_lu t ON t.id = e.etype_id
 WHERE e.edge_id = :edge_id`
 
 func (r *SqliteRepository) CreateEdge(ctx context.Context, edge *dbt.Edge) (*dbt.Edge, error) {
+	args, err := r.edgeArgs(ctx, edge)
+	if err != nil {
+		return nil, err
+	}
+
+	done := make(chan error, 1)
+	r.ww.Submit(&writeJob{
+		Ctx:     ctx,
+		Name:    "edge.upsert",
+		SQLText: ensureEdgeText,
+		Args:    args,
+		Result:  done,
+	})
+	if err := <-done; err != nil {
+		return nil, err
+	}
+
+	ch := make(chan *rowReadResult, 1)
+	r.rpool.Submit(&rowReadJob{
+		Ctx:     ctx,
+		Name:    "edge.id_between",
+		SQLText: selectEdgeIDBetweenText,
+		Args:    args,
+		Result:  ch,
+	})
+
+	result := <-ch
+	if result.Err != nil {
+		return nil, result.Err
+	}
+
+	var id int64
+	if err := result.Row.Scan(&id); err != nil {
+		return nil, err
+	}
+
+	return r.idToEdge(ctx, id)
+}
+
+// edgeArgs checks an edge as CreateEdge requires (both entities stored and
+// the relationship valid in the OAM) and returns the upsert's arguments.
+func (r *SqliteRepository) edgeArgs(ctx context.Context, edge *dbt.Edge) ([]any, error) {
 	if edge == nil {
 		return nil, fmt.Errorf("nil edge provided")
 	}
@@ -103,51 +145,13 @@ func (r *SqliteRepository) CreateEdge(ctx context.Context, edge *dbt.Edge) (*dbt
 		return nil, fmt.Errorf("failed to marshal edge relation to JSON: %v", err)
 	}
 
-	done := make(chan error, 1)
-	r.ww.Submit(&writeJob{
-		Ctx:     ctx,
-		Name:    "edge.upsert",
-		SQLText: ensureEdgeText,
-		Args: []any{
-			sql.Named("etype_name", string(rtype)),
-			sql.Named("label", edge.Relation.Label()),
-			sql.Named("from_entity_id", fromID),
-			sql.Named("to_entity_id", toID),
-			sql.Named("content", string(content)),
-		},
-		Result: done,
-	})
-	err = <-done
-	if err != nil {
-		return nil, err
-	}
-
-	ch := make(chan *rowReadResult, 1)
-	r.rpool.Submit(&rowReadJob{
-		Ctx:     ctx,
-		Name:    "edge.id_between",
-		SQLText: selectEdgeIDBetweenText,
-		Args: []any{
-			sql.Named("etype_name", string(rtype)),
-			sql.Named("label", edge.Relation.Label()),
-			sql.Named("from_entity_id", fromID),
-			sql.Named("to_entity_id", toID),
-			sql.Named("content", string(content)),
-		},
-		Result: ch,
-	})
-
-	result := <-ch
-	if result.Err != nil {
-		return nil, result.Err
-	}
-
-	var id int64
-	if err := result.Row.Scan(&id); err != nil {
-		return nil, err
-	}
-
-	return r.idToEdge(ctx, id)
+	return []any{
+		sql.Named("etype_name", string(rtype)),
+		sql.Named("label", edge.Relation.Label()),
+		sql.Named("from_entity_id", fromID),
+		sql.Named("to_entity_id", toID),
+		sql.Named("content", string(content)),
+	}, nil
 }
 
 func (r *SqliteRepository) FindEdgeById(ctx context.Context, id string) (*dbt.Edge, error) {

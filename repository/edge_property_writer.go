@@ -8,6 +8,7 @@ import (
 	"context"
 
 	"github.com/owasp-amass/asset-db/repository/postgres"
+	"github.com/owasp-amass/asset-db/repository/sqlite3"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 )
@@ -21,4 +22,7 @@ type EdgePropertyWriter interface {
 		*types.EdgeTag, error)
 }
 
-var _ EdgePropertyWriter = (*postgres.PostgresRepository)(nil)
+var (
+	_ EdgePropertyWriter = (*postgres.PostgresRepository)(nil)
+	_ EdgePropertyWriter = (*sqlite3.SqliteRepository)(nil)
+)

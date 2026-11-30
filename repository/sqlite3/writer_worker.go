@@ -31,7 +31,11 @@ type writeJob struct {
 	Rows func(*sql.Rows) error
 	// Also, when set, is a statement run after SQLText, in the same
 	// savepoint, when SQLText succeeds; it takes no arguments.
-	Also   string
+	Also string
+	// Then, when set, runs after SQLText (and Also) in the same savepoint,
+	// once Returning has been read, so a write that needs the row SQLText
+	// wrote commits or rolls back with it.
+	Then   func(*sql.Tx) error
 	Result chan error
 }
 
@@ -269,6 +273,9 @@ func (ww *writeWorker) flushJobs(jobs []*writeJob) ([]*writeJob, error) {
 		}
 		if err == nil && job.Also != "" {
 			_, err = tx.ExecContext(job.Ctx, job.Also)
+		}
+		if err == nil && job.Then != nil {
+			err = job.Then(tx)
 		}
 		if err != nil {
 			// Roll back just this job, keep going
