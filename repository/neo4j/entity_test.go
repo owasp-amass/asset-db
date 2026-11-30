@@ -136,7 +136,8 @@ func TestFindEntitiesByType(t *testing.T) {
 	}
 
 	for i := 1; i <= 10; i++ {
-		_, err := store.CreateAsset(context.Background(), &org.Organization{Name: fmt.Sprintf("findtype%d.entity", i)})
+		_, err := store.CreateAsset(context.Background(), &org.Organization{ID: fmt.Sprintf("findtype%d", i),
+			Name: fmt.Sprintf("findtype%d.entity", i)})
 		assert.NoError(t, err)
 	}
 

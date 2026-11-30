@@ -119,10 +119,12 @@ func TestIncomingEdges(t *testing.T) {
 			LastSeen:  created,
 			Relation: &dns.BasicDNSRelation{
 				Name: "dns_record",
+				// a DNS edge is one per record type (sameRelation), so
+				// each edge gets its own type
 				Header: dns.RRHeader{
-					RRType: 5,
-					Class:  0,
-					TTL:    i,
+					RRType: i,
+					Class:  1,
+					TTL:    3600,
 				},
 			},
 			FromEntity: from,
@@ -172,10 +174,12 @@ func TestOutgoingEdges(t *testing.T) {
 			LastSeen:  created,
 			Relation: &dns.BasicDNSRelation{
 				Name: "dns_record",
+				// a DNS edge is one per record type (sameRelation), so
+				// each edge gets its own type
 				Header: dns.RRHeader{
-					RRType: 5,
-					Class:  0,
-					TTL:    i,
+					RRType: i,
+					Class:  1,
+					TTL:    3600,
 				},
 			},
 			FromEntity: from,
