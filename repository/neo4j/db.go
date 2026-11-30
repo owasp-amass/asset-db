@@ -13,6 +13,7 @@ import (
 
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j/config"
+	neomigrations "github.com/owasp-amass/asset-db/migrations/neo4j"
 )
 
 const Neo4j string = "neo4j"
@@ -60,7 +61,15 @@ func New(dbtype, dsn string) (*NeoRepository, error) {
 		return neo, err
 	}
 
+	// the database must be there before the range keys are read from it
+	neomigrations.CreateDatabase(driver, dbname)
 	return neo, neo.fillRangeKeys(context.Background())
+}
+
+// DatabaseName returns the name of the database the repository uses; empty
+// is the server's default database.
+func (neo *NeoRepository) DatabaseName() string {
+	return neo.dbname
 }
 
 // Type implements the Repository interface.

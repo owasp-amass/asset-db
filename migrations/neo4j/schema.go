@@ -10,9 +10,10 @@ import (
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
 )
 
+// InitializeSchema creates the database if it is missing (CreateDatabase),
+// then its constraints and indexes.
 func InitializeSchema(driver neo4jdb.DriverWithContext, dbname string) error {
-	_ = executeQuery(driver, dbname, "CREATE DATABASE "+dbname+" IF NOT EXISTS")
-	_ = executeQuery(driver, dbname, "START DATABASE "+dbname+" WAIT 10 SECONDS")
+	CreateDatabase(driver, dbname)
 
 	err := executeQuery(driver, dbname, "CREATE CONSTRAINT constraint_entities_entity_id IF NOT EXISTS FOR (n:Entity) REQUIRE n.entity_id IS UNIQUE")
 	if err != nil {

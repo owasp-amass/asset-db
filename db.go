@@ -50,5 +50,5 @@ func neoMigrate(repo repository.Repository) error {
 		return err
 	}
 
-	return neomigrations.InitializeSchema(r.DB, "neo4j")
+	return neomigrations.InitializeSchema(r.DB, r.DatabaseName())
 }
