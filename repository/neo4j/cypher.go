@@ -122,13 +122,23 @@ func limitClause(limit int, params map[string]any) string {
 // createEdgeQuery creates a relationship of the relation's type between
 // two entities.
 func createEdgeQuery(fromID, toID, label string, props map[string]any) (string, map[string]any, error) {
+	query, params, err := createEdgeClause(fromID, toID, label, props)
+	if err != nil {
+		return "", nil, err
+	}
+	return query + " RETURN r", params, nil
+}
+
+// createEdgeClause is createEdgeQuery without its RETURN, for a query that
+// goes on to write more with the relationship (r).
+func createEdgeClause(fromID, toID, label string, props map[string]any) (string, map[string]any, error) {
 	rtype, err := identifier(strings.ToUpper(label))
 	if err != nil {
 		return "", nil, err
 	}
 
 	return "MATCH (from:Entity {entity_id: $fid}) MATCH (to:Entity {entity_id: $tid}) CREATE (from)-[r:" + rtype +
-		" $props]->(to) RETURN r", map[string]any{"fid": fromID, "tid": toID, "props": props}, nil
+		" $eprops]->(to)", map[string]any{"fid": fromID, "tid": toID, "eprops": props}, nil
 }
 
 // edgeSeenQuery sets when an edge was last seen.
@@ -195,6 +205,21 @@ func tagIdentity(prop oam.Property) (map[string]any, error) {
 // updates it, keeping its tag_id and created_at.
 func mergeTagQuery(kind, owner, ownerID string, prop oam.Property, props map[string]any) (string, map[string]any,
 	error) {
+	clause, params, err := mergeTagClause(kind, owner, "$owner", prop, props)
+	if err != nil {
+		return "", nil, err
+	}
+
+	params["owner"] = ownerID
+	return clause + " RETURN p", params, nil
+}
+
+// mergeTagClause is the MERGE of mergeTagQuery with the owner's ID given as
+// a Cypher expression: the $owner parameter, or elementId(r) for an edge
+// matched or created earlier in the same query. The expression is written by
+// this package, never taken from input.
+func mergeTagClause(kind, owner, ownerExpr string, prop oam.Property, props map[string]any) (string,
+	map[string]any, error) {
 	if prop == nil {
 		return "", nil, errors.New("the property is nil")
 	}
@@ -218,16 +243,16 @@ func mergeTagQuery(kind, owner, ownerID string, prop oam.Property, props map[str
 		}
 	}
 
-	params := map[string]any{"owner": ownerID, "props": props, "seen": seen}
-	pairs := []string{owner + ": $owner"}
+	params := map[string]any{"props": props, "seen": seen}
+	pairs := []string{owner + ": " + ownerExpr}
 	for i, k := range slices.Sorted(mapKeys(match)) {
 		p := "i" + strconv.Itoa(i)
 		params[p] = match[k]
 		pairs = append(pairs, k+": $"+p)
 	}
 
-	query := "MERGE (p:" + kind + ":" + label + " {" + strings.Join(pairs, ", ") + "}) ON CREATE SET p = $props " +
-		"ON MATCH SET p += $seen RETURN p"
+	query := "MERGE (p:" + kind + ":" + label + " {" + strings.Join(pairs, ", ") + "}) ON CREATE SET p = $props, p." +
+		owner + " = " + ownerExpr + " ON MATCH SET p += $seen"
 	return query, params, nil
 }
 

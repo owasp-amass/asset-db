@@ -68,7 +68,7 @@ func TestEdgeQueries(t *testing.T) {
 	assert.NoError(t, err, "an edge query should build")
 	assert.NotContains(t, query, hostile, "entity IDs must be parameters")
 	assert.Equal(t, hostile, params["fid"], "the from ID should be a parameter")
-	assert.Contains(t, query, "[r:DNS_RECORD $props]", "the relationship type should be the relation label")
+	assert.Contains(t, query, "[r:DNS_RECORD $eprops]", "the relationship type should be the relation label")
 
 	_, _, err = createEdgeQuery("1", "2", "dns_record]->() DETACH DELETE (x", nil)
 	assert.Error(t, err, "a relation label that is not an identifier must be refused")
@@ -100,7 +100,8 @@ func TestTagQueries(t *testing.T) {
 		PropertyValue: hostile}, props)
 	assert.NoError(t, err, "a simple property merge should build")
 	assert.Equal(t, "MERGE (p:EdgeTag:SimpleProperty {edge_id: $owner, property_name: $i0, property_value: $i1}) "+
-		"ON CREATE SET p = $props ON MATCH SET p += $seen RETURN p", query, "the simple property merge is not as expected")
+		"ON CREATE SET p = $props, p.edge_id = $owner ON MATCH SET p += $seen RETURN p", query,
+		"the simple property merge is not as expected")
 	assert.Equal(t, hostile, params["i1"], "the property value should be a parameter")
 	seen := params["seen"].(map[string]any)
 	assert.NotContains(t, seen, "tag_id", "a stored tag keeps its id")
@@ -111,8 +112,8 @@ func TestTagQueries(t *testing.T) {
 	query, params, err = mergeTagQuery("EntityTag", "entity_id", "7", &general.SourceProperty{Source: "DNS",
 		Confidence: 100}, map[string]any{})
 	assert.NoError(t, err, "a source property merge should build")
-	assert.Equal(t, "MERGE (p:EntityTag:SourceProperty {entity_id: $owner, name: $i0}) ON CREATE SET p = $props "+
-		"ON MATCH SET p += $seen RETURN p", query, "the source property merge is not as expected")
+	assert.Equal(t, "MERGE (p:EntityTag:SourceProperty {entity_id: $owner, name: $i0}) ON CREATE SET p = $props, "+
+		"p.entity_id = $owner ON MATCH SET p += $seen RETURN p", query, "the source property merge is not as expected")
 	assert.Equal(t, "7", params["owner"], "the owner should be a parameter")
 
 	// DNS record data was written unquoted before

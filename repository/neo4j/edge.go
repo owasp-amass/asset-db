@@ -20,21 +20,8 @@ import (
 
 // CreateEdge implements the Repository interface.
 func (neo *NeoRepository) CreateEdge(ctx context.Context, edge *types.Edge) (*types.Edge, error) {
-	if edge == nil || edge.Relation == nil || edge.FromEntity == nil ||
-		edge.FromEntity.Asset == nil || edge.ToEntity == nil || edge.ToEntity.Asset == nil {
-		return nil, errors.New("failed input validation checks")
-	}
-
-	// A port relation is stored under its own name (tcp_port_443) but is the
-	// "port" relationship in the taxonomy, as the SQL repositories check it.
-	label := edge.Relation.Label()
-	if edge.Relation.RelationType() == oam.PortRelation {
-		label = "port"
-	}
-	if !oam.ValidRelationship(edge.FromEntity.Asset.AssetType(),
-		label, edge.Relation.RelationType(), edge.ToEntity.Asset.AssetType()) {
-		return &types.Edge{}, fmt.Errorf("%s -%s-> %s is not valid in the taxonomy",
-			edge.FromEntity.Asset.AssetType(), edge.Relation.Label(), edge.ToEntity.Asset.AssetType())
+	if err := validEdge(edge); err != nil {
+		return nil, err
 	}
 
 	if edge.LastSeen.IsZero() {
@@ -91,31 +78,60 @@ func (neo *NeoRepository) CreateEdge(ctx context.Context, edge *types.Edge) (*ty
 	return r, nil
 }
 
+// validEdge checks that an edge has both entities and a relation that the
+// taxonomy allows between them.
+func validEdge(edge *types.Edge) error {
+	if edge == nil || edge.Relation == nil || edge.FromEntity == nil ||
+		edge.FromEntity.Asset == nil || edge.ToEntity == nil || edge.ToEntity.Asset == nil {
+		return errors.New("failed input validation checks")
+	}
+
+	// A port relation is stored under its own name (tcp_port_443) but is the
+	// "port" relationship in the taxonomy, as the SQL repositories check it.
+	label := edge.Relation.Label()
+	if edge.Relation.RelationType() == oam.PortRelation {
+		label = "port"
+	}
+	if !oam.ValidRelationship(edge.FromEntity.Asset.AssetType(),
+		label, edge.Relation.RelationType(), edge.ToEntity.Asset.AssetType()) {
+		return fmt.Errorf("%s -%s-> %s is not valid in the taxonomy",
+			edge.FromEntity.Asset.AssetType(), edge.Relation.Label(), edge.ToEntity.Asset.AssetType())
+	}
+	return nil
+}
+
 // isDuplicateEdge checks if the relationship between source and dest already exists.
 func (neo *NeoRepository) isDuplicateEdge(edge *types.Edge, updated time.Time) (*types.Edge, bool) {
-	var dup bool
-	var e *types.Edge
-
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if outs, err := neo.OutgoingEdges(ctx, edge.FromEntity, time.Time{}, edge.Relation.Label()); err == nil {
-		for _, out := range outs {
-			if edge.ToEntity.ID == out.ToEntity.ID && sameRelation(edge.Relation, out.Relation) {
-				_ = neo.edgeSeen(out, updated)
+	out, found := neo.storedEdge(ctx, edge)
+	if !found {
+		return nil, false
+	}
+	_ = neo.edgeSeen(out, updated)
 
-				e, err = neo.FindEdgeById(ctx, out.ID)
-				if err != nil {
-					return nil, false
-				}
+	e, err := neo.FindEdgeById(ctx, out.ID)
+	if err != nil {
+		return nil, false
+	}
+	return e, true
+}
 
-				dup = true
-				break
-			}
-		}
+// storedEdge returns the stored edge that is the same relation between the
+// same entities as edge, if there is one.
+func (neo *NeoRepository) storedEdge(ctx context.Context, edge *types.Edge) (*types.Edge, bool) {
+	outs, err := neo.OutgoingEdges(ctx, edge.FromEntity, time.Time{}, edge.Relation.Label())
+	if err != nil {
+		return nil, false
 	}
 
-	return e, dup
+	for _, out := range outs {
+		if edge.ToEntity.ID == out.ToEntity.ID && sameRelation(edge.Relation, out.Relation) {
+			return out, true
+		}
+	}
+	return nil, false
 }
 
 // sameRelation reports whether two relations are the same edge, as the SQL
