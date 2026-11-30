@@ -38,6 +38,7 @@ func (r *PostgresRepository) CreateEntity(ctx context.Context, entity *dbt.Entit
 
 // CreateAsset implements the Repository interface.
 func (r *PostgresRepository) CreateAsset(ctx context.Context, asset oam.Asset) (*dbt.Entity, error) {
+	ctx = relaxed(ctx)
 	var eid int64
 	var err error
 

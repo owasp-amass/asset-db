@@ -406,6 +406,9 @@ func (w *Worker) flushBatchTx(ctx context.Context, items []job) bool {
 
 		results := make([]error, len(items))
 		batch := &pgx.Batch{}
+		if relaxedBatch(items) {
+			batch.Queue(relaxedCommitText)
+		}
 		for i, item := range items {
 			if err := item.GetCtx().Err(); err != nil {
 				results[i] = err
@@ -446,6 +449,12 @@ func (w *Worker) flushBatchTxSavepoints(ctx context.Context, items []job) error 
 		}
 
 		defer func() { _ = tx.Rollback(sctx) }()
+
+		if relaxedBatch(items) {
+			if _, err := tx.Exec(sctx, relaxedCommitText); err != nil {
+				return err
+			}
+		}
 
 		const sp = "sp_job"
 		// Record per-job outcome; don't publish yet

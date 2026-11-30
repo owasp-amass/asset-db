@@ -19,7 +19,9 @@ import (
 )
 
 // Params: @entity_id, @ttype, @name, @value, @content(JSON)
-const tagEntityText = `SELECT public.entity_tag_upsert(@entity_id::bigint, @ttype::text, @name::text, @value::text, @content::jsonb);`
+// Returns the stored row, in selectEntityTagByIDText's columns (migration 044).
+const tagEntityText = `SELECT * FROM public.entity_tag_upsert_row(@entity_id::bigint, @ttype::text, @name::text,
+@value::text, @content::jsonb);`
 
 // Param: @tag_id
 const selectEntityTagByIDText = `SELECT t.tag_id, t.entity_id, t.created_at, t.updated_at, t.ttype_name, t.content 
@@ -44,24 +46,22 @@ func (r *PostgresRepository) CreateEntityProperty(ctx context.Context, entity *d
 		return nil, err
 	}
 
-	var tid int64
-	j := NewRowJob(ctx, tagEntityText, pgx.NamedArgs{
+	var row tagRow
+	j := NewRowJob(relaxed(ctx), tagEntityText, pgx.NamedArgs{
 		"entity_id": eid,
 		"ttype":     string(property.PropertyType()),
 		"name":      property.Name(),
 		"value":     property.Value(),
 		"content":   string(content),
-	}, func(row pgx.Row) error {
-		return row.Scan(&tid)
+	}, func(pr pgx.Row) error {
+		return pr.Scan(row.dest()...)
 	})
 
 	r.wpool.Submit(j)
 	if err := j.Wait(); err != nil {
 		return nil, err
 	}
-
-	idstr := strconv.FormatInt(tid, 10)
-	return r.FindEntityTagById(ctx, idstr)
+	return row.entityTag()
 }
 
 func (r *PostgresRepository) FindEntityTagById(ctx context.Context, id string) (*dbt.EntityTag, error) {
@@ -70,34 +70,18 @@ func (r *PostgresRepository) FindEntityTagById(ctx context.Context, id string) (
 		return nil, err
 	}
 
-	var eid int64
-	var c, u time.Time
-	var ttype, content string
+	var row tagRow
 	j := NewRowJob(ctx, selectEntityTagByIDText, pgx.NamedArgs{
 		"tag_id": tid,
-	}, func(row pgx.Row) error {
-		return row.Scan(&tid, &eid, &c, &u, &ttype, &content)
+	}, func(pr pgx.Row) error {
+		return pr.Scan(row.dest()...)
 	})
 
 	r.rpool.Submit(j)
 	if err := j.Wait(); err != nil {
 		return nil, err
 	}
-
-	tag := &dbt.EntityTag{
-		ID:        id,
-		CreatedAt: c.In(time.UTC).Local(),
-		LastSeen:  u.In(time.UTC).Local(),
-		Entity:    &dbt.Entity{ID: strconv.FormatInt(eid, 10)},
-	}
-
-	prop, err := extractOAMProperty(ttype, json.RawMessage(content))
-	if err != nil {
-		return nil, err
-	}
-	tag.Property = prop
-
-	return tag, nil
+	return row.entityTag()
 }
 
 func (r *PostgresRepository) FindEntityTags(ctx context.Context, entity *dbt.Entity, since time.Time, names ...string) ([]*dbt.EntityTag, error) {

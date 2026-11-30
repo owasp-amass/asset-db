@@ -19,7 +19,9 @@ import (
 )
 
 // Params: @edge_id, @ttype, @name, @value, @content(JSON)
-const tagEdgeText = `SELECT public.edge_tag_upsert(@edge_id::bigint, @ttype::text, @name::text, @value::text, @content::jsonb);`
+// Returns the stored row, in selectEdgeTagByIDText's columns (migration 044).
+const tagEdgeText = `SELECT * FROM public.edge_tag_upsert_row(@edge_id::bigint, @ttype::text, @name::text,
+@value::text, @content::jsonb);`
 
 // Param: @tag_id
 const selectEdgeTagByIDText = `SELECT t.tag_id, t.edge_id, t.created_at, t.updated_at, t.ttype_name, t.content 
@@ -44,24 +46,22 @@ func (r *PostgresRepository) CreateEdgeProperty(ctx context.Context, edge *dbt.E
 		return nil, err
 	}
 
-	var tid int64
-	j := NewRowJob(ctx, tagEdgeText, pgx.NamedArgs{
+	var row tagRow
+	j := NewRowJob(relaxed(ctx), tagEdgeText, pgx.NamedArgs{
 		"edge_id": eid,
 		"ttype":   string(property.PropertyType()),
 		"name":    property.Name(),
 		"value":   property.Value(),
 		"content": string(content),
-	}, func(row pgx.Row) error {
-		return row.Scan(&tid)
+	}, func(pr pgx.Row) error {
+		return pr.Scan(row.dest()...)
 	})
 
 	r.wpool.Submit(j)
 	if err := j.Wait(); err != nil {
 		return nil, err
 	}
-
-	idstr := strconv.FormatInt(tid, 10)
-	return r.FindEdgeTagById(ctx, idstr)
+	return row.edgeTag()
 }
 
 // FindEdgeTagById implements the Repository interface.
@@ -71,34 +71,18 @@ func (r *PostgresRepository) FindEdgeTagById(ctx context.Context, id string) (*d
 		return nil, err
 	}
 
-	var eid int64
-	var c, u time.Time
-	var ttype, content string
+	var row tagRow
 	j := NewRowJob(ctx, selectEdgeTagByIDText, pgx.NamedArgs{
 		"tag_id": tid,
-	}, func(row pgx.Row) error {
-		return row.Scan(&tid, &eid, &c, &u, &ttype, &content)
+	}, func(pr pgx.Row) error {
+		return pr.Scan(row.dest()...)
 	})
 
 	r.rpool.Submit(j)
 	if err := j.Wait(); err != nil {
 		return nil, err
 	}
-
-	tag := &dbt.EdgeTag{
-		ID:        id,
-		CreatedAt: c.In(time.UTC).Local(),
-		LastSeen:  u.In(time.UTC).Local(),
-		Edge:      &dbt.Edge{ID: strconv.FormatInt(eid, 10)},
-	}
-
-	prop, err := extractOAMProperty(ttype, json.RawMessage(content))
-	if err != nil {
-		return nil, err
-	}
-	tag.Property = prop
-
-	return tag, nil
+	return row.edgeTag()
 }
 
 func (r *PostgresRepository) FindEdgeTags(ctx context.Context, edge *dbt.Edge, since time.Time, names ...string) ([]*dbt.EdgeTag, error) {
