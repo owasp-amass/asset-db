@@ -5,6 +5,7 @@
 package neo4j
 
 import (
+	"encoding/json"
 	"errors"
 
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
@@ -12,6 +13,7 @@ import (
 	"github.com/owasp-amass/open-asset-model/dns"
 	"github.com/owasp-amass/open-asset-model/general"
 	"github.com/owasp-amass/open-asset-model/platform"
+	"github.com/owasp-amass/open-asset-model/url"
 )
 
 func nodeToProperty(node neo4jdb.Node, ptype oam.PropertyType) (oam.Property, error) {
@@ -27,6 +29,8 @@ func nodeToProperty(node neo4jdb.Node, ptype oam.PropertyType) (oam.Property, er
 		prop, err = nodeToSourceProperty(node)
 	case oam.VulnProperty:
 		prop, err = nodeToVulnProperty(node)
+	case oam.HTTPResponseProperty:
+		prop, err = nodeToHTTPResponseProperty(node)
 	}
 	if err != nil {
 		return nil, err
@@ -152,4 +156,21 @@ func nodeToVulnProperty(node neo4jdb.Node) (*platform.VulnProperty, error) {
 		Enumeration: enum,
 		Reference:   ref,
 	}, nil
+}
+
+// nodeToHTTPResponseProperty reads an HTTP response: its status and its
+// headers, kept as JSON (a node property cannot hold a map).
+func nodeToHTTPResponseProperty(node neo4jdb.Node) (*url.HTTPResponseProperty, error) {
+	status, err := neo4jdb.GetProperty[int64](node, "status")
+	if err != nil {
+		return nil, err
+	}
+
+	p := &url.HTTPResponseProperty{Status: int(status)}
+	if raw, err := neo4jdb.GetProperty[string](node, "headers"); err == nil && raw != "" {
+		if err := json.Unmarshal([]byte(raw), &p.Headers); err != nil {
+			return nil, err
+		}
+	}
+	return p, nil
 }

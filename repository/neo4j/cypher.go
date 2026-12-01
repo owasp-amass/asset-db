@@ -17,6 +17,7 @@ import (
 	"github.com/owasp-amass/open-asset-model/dns"
 	"github.com/owasp-amass/open-asset-model/general"
 	"github.com/owasp-amass/open-asset-model/platform"
+	"github.com/owasp-amass/open-asset-model/url"
 )
 
 // The queries below take every value as a parameter, so a value can never
@@ -181,8 +182,9 @@ func tagsOfQuery(kind, owner, id string, since time.Time) (string, map[string]an
 
 // tagIdentity is what makes a tag the same tag on its owner: a DNS record's
 // name and data, a simple property's name and value, a source's name (its
-// confidence is updated, not a second tag, as in the SQL repositories), and
-// a vulnerability's ID and description.
+// confidence is updated, not a second tag, as in the SQL repositories), a
+// vulnerability's ID and description, and an HTTP response's value (its
+// status and a digest of its headers, as in the SQL repositories).
 func tagIdentity(prop oam.Property) (map[string]any, error) {
 	switch v := prop.(type) {
 	case *dns.DNSRecordProperty:
@@ -193,6 +195,8 @@ func tagIdentity(prop oam.Property) (map[string]any, error) {
 		return map[string]any{"name": v.Source}, nil
 	case *platform.VulnProperty:
 		return map[string]any{"vuln_id": v.ID, "desc": v.Description}, nil
+	case *url.HTTPResponseProperty:
+		return map[string]any{"property_name": v.Name(), "property_value": v.Value()}, nil
 	case nil:
 		return nil, errors.New("the property is nil")
 	}

@@ -5,6 +5,7 @@
 package neo4j
 
 import (
+	"encoding/json"
 	"errors"
 
 	"github.com/owasp-amass/asset-db/types"
@@ -12,6 +13,7 @@ import (
 	"github.com/owasp-amass/open-asset-model/dns"
 	"github.com/owasp-amass/open-asset-model/general"
 	"github.com/owasp-amass/open-asset-model/platform"
+	"github.com/owasp-amass/open-asset-model/url"
 )
 
 func entityTagPropsMap(tag *types.EntityTag) (map[string]interface{}, error) {
@@ -95,6 +97,17 @@ func propertyPropsMap(prop oam.Property) (map[string]interface{}, error) {
 		m["category"] = v.Category
 		m["enum"] = v.Enumeration
 		m["ref"] = v.Reference
+	case *url.HTTPResponseProperty:
+		m["property_name"] = v.Name()
+		m["property_value"] = v.Value()
+		m["status"] = v.Status
+		if len(v.Headers) > 0 {
+			headers, err := json.Marshal(v.Headers)
+			if err != nil {
+				return nil, err
+			}
+			m["headers"] = string(headers)
+		}
 	default:
 		return nil, errors.New("property type not supported")
 	}

@@ -14,6 +14,7 @@ import (
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
 	oamplat "github.com/owasp-amass/open-asset-model/platform"
+	oamurl "github.com/owasp-amass/open-asset-model/url"
 )
 
 func extractOAMProperty(ttype string, content []byte) (oam.Property, error) {
@@ -41,6 +42,12 @@ func extractOAMProperty(ttype string, content []byte) (oam.Property, error) {
 		var sp oamgen.SourceProperty
 		if e := json.Unmarshal(content, &sp); e == nil {
 			p = &sp
+			err = nil
+		}
+	case strings.ToLower(string(oam.HTTPResponseProperty)):
+		var hp oamurl.HTTPResponseProperty
+		if e := json.Unmarshal(content, &hp); e == nil {
+			p = &hp
 			err = nil
 		}
 	case strings.ToLower(string(oam.VulnProperty)):
