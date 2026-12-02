@@ -93,7 +93,7 @@ func (r *SqliteRepository) ReadEdgesPage(ctx context.Context, entity *types.Enti
 	}
 
 	rows := result.Rows
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]*types.Edge, 0, limit)
 	var lastKey string

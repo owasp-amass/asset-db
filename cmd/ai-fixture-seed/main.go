@@ -91,7 +91,7 @@ func run() error {
 		return err
 	}
 
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	report, err := aitestfixture.Seed(ctx, db, f)

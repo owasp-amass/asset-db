@@ -91,7 +91,7 @@ func (r *PostgresRepository) ReadEdgesForEntities(ctx context.Context, ids []str
 		return nil, nil, err
 	}
 
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make(map[string][]*types.Edge, len(eids))
 	var more []string

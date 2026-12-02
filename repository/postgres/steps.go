@@ -90,7 +90,7 @@ func (r *PostgresRepository) ReadSteps(ctx context.Context, ids []string, steps 
 		return nil, err
 	}
 
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []*types.Edge
 	for rows.Next() {

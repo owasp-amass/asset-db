@@ -96,7 +96,7 @@ func (r *SqliteRepository) ReadEdgesForEntities(ctx context.Context, ids []strin
 	}
 
 	rows := result.Rows
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make(map[string][]*types.Edge, len(ids))
 	var more []string

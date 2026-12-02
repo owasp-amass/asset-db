@@ -89,7 +89,7 @@ func (r *SqliteRepository) ReadEdgesPerLabel(ctx context.Context, entity *types.
 	}
 
 	rows := result.Rows
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*types.Edge
 	var more []string
 	for rows.Next() {

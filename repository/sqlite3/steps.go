@@ -95,7 +95,7 @@ func (r *SqliteRepository) ReadSteps(ctx context.Context, ids []string, steps []
 	}
 
 	rows := result.Rows
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []*types.Edge
 	for rows.Next() {

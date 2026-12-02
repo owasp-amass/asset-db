@@ -82,7 +82,7 @@ func (r *PostgresRepository) ReadEdgesPerLabel(ctx context.Context, entity *type
 		return nil, nil, err
 	}
 
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var out []*types.Edge
 	var more []string

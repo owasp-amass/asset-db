@@ -78,7 +78,7 @@ func readLines[T any](path string, max int) ([]T, error) {
 		return nil, err
 	}
 
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	// Reject oversized fixtures to prevent accidental bulk loads.
 	s := bufio.NewScanner(io.LimitReader(f, 4<<20))
 	s.Buffer(make([]byte, 4096), 256<<10)
@@ -192,15 +192,16 @@ func (f Fixture) Validate() error {
 		if !safeID.MatchString(p.Name) || strings.TrimSpace(p.Name) == "" {
 			return fmt.Errorf("invalid property name %q", p.Name)
 		}
-		if p.Kind == "source" {
+		switch p.Kind {
+		case "source":
 			if !strings.HasPrefix(p.Name, "synthetic-") || p.Confidence < 0 || p.Confidence > 100 || p.Value != "" {
 				return fmt.Errorf("invalid synthetic provenance %q", p.Name)
 			}
-		} else if p.Kind == "simple" {
+		case "simple":
 			if p.Value == "" || len(p.Value) > 1000 || p.Confidence != 0 {
 				return fmt.Errorf("invalid simple property %q", p.Name)
 			}
-		} else {
+		default:
 			return fmt.Errorf("invalid property kind %q", p.Kind)
 		}
 	}

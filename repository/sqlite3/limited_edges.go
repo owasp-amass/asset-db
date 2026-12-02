@@ -87,7 +87,7 @@ func (r *SqliteRepository) ReadEdgesLimited(ctx context.Context, entity *types.E
 	}
 
 	rows := result.Rows
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make([]*types.Edge, 0, limit)
 	for rows.Next() {
 		if len(out) >= limit {

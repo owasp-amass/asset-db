@@ -89,7 +89,7 @@ func (r *PostgresRepository) ReadEdgesPage(ctx context.Context, entity *types.En
 	if err != nil {
 		return nil, nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]*types.Edge, 0, limit)
 	for rows.Next() {
