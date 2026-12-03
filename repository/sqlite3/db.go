@@ -63,12 +63,15 @@ func sqliteDatabase(dsn string) (*SqliteRepository, error) {
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxLifetime(0)
 
-	dbro, err := sql.Open(SQLite, fdsn)
+	// Readers never write (query_only), and each open query holds a
+	// connection of its own (readerWorker), so the pool has room for the
+	// queries whose rows callers are still reading.
+	dbro, err := sql.Open(SQLite, fdsn+`&_pragma=query_only(1)`)
 	if err != nil {
 		return nil, err
 	}
 
-	dbro.SetMaxOpenConns(numberOfReaderWorkers)
+	dbro.SetMaxOpenConns(2 * numberOfReaderWorkers)
 	dbro.SetMaxIdleConns(numberOfReaderWorkers)
 	dbro.SetConnMaxLifetime(0)
 

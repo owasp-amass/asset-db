@@ -7,7 +7,6 @@ package sqlite3
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"sync"
 	"time"
@@ -86,9 +85,14 @@ func (pool *readerWorkerPool) Close() {
 	}
 }
 
+// readerWorker runs read jobs on the read-only database. Its statements are
+// prepared on the database, not on one connection, so each query takes a
+// pooled connection of its own until the caller has read its row or closed
+// its rows. A connection that ran a second query while an earlier one was
+// still unread would answer it from the earlier one's snapshot: a read made
+// right after a write could then miss the write.
 type readerWorker struct {
 	db    *sql.DB
-	conn  *sql.Conn
 	cache *Cache
 	jobs  queue.Queue
 	wg    sync.WaitGroup
@@ -119,10 +123,6 @@ func newReaderWorker(db *sql.DB) (*readerWorker, error) {
 		quit: make(chan struct{}),
 	}
 
-	if err := rw.acquireConn(); err != nil {
-		return nil, err
-	}
-
 	rw.wg.Add(1)
 	go rw.run()
 	return rw, nil
@@ -136,7 +136,6 @@ func (rw *readerWorker) Close() {
 	close(rw.quit)
 	rw.wg.Wait()
 	rw.cache.Close()
-	_ = rw.conn.Close()
 }
 
 func (rw *readerWorker) getOrPrepare(ctx context.Context, key, sqlText string) (Lease, error) {
@@ -144,14 +143,7 @@ func (rw *readerWorker) getOrPrepare(ctx context.Context, key, sqlText string) (
 		return lease, nil
 	}
 
-	ps, err := rw.conn.PrepareContext(ctx, sqlText)
-	if err != nil && errors.Is(err, driver.ErrBadConn) {
-		_ = rw.conn.Close()
-		if err := rw.acquireConn(); err != nil {
-			return Lease{}, err
-		}
-		ps, err = rw.conn.PrepareContext(ctx, sqlText)
-	}
+	ps, err := rw.db.PrepareContext(ctx, sqlText)
 	if err != nil {
 		return Lease{}, err
 	}
@@ -162,26 +154,6 @@ func (rw *readerWorker) getOrPrepare(ctx context.Context, key, sqlText string) (
 		return Lease{}, errors.New("failed to acquire the prepared statement")
 	}
 	return lease, nil
-}
-
-func (rw *readerWorker) acquireConn() error {
-	rw.cache.RetireAll()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	conn, err := rw.db.Conn(ctx)
-	if err != nil {
-		return err
-	}
-
-	_, err = conn.ExecContext(ctx, `PRAGMA query_only = on`)
-	if err != nil {
-		return err
-	}
-
-	rw.conn = conn
-	return nil
 }
 
 func (rw *readerWorker) run() {
@@ -237,35 +209,14 @@ func (rw *readerWorker) processRowReadJob(j *rowReadJob) {
 	}
 	defer lease.Release()
 
+	// the database retries a statement on a connection that went bad
 	row := lease.Stmt.QueryRowContext(j.Ctx, j.Args...)
 	if row == nil {
 		j.Result <- &rowReadResult{Row: nil, Err: sql.ErrNoRows}
 		return
 	}
-
 	if err := row.Err(); err != nil {
-		if errors.Is(err, driver.ErrBadConn) {
-			_ = rw.conn.Close()
-			if err := rw.acquireConn(); err != nil {
-				j.Result <- &rowReadResult{Row: nil, Err: err}
-				return
-			}
-
-			lease, err = rw.getOrPrepare(j.Ctx, j.Name, j.SQLText)
-			if err != nil {
-				j.Result <- &rowReadResult{Row: nil, Err: err}
-				return
-			}
-			defer lease.Release()
-
-			row = lease.Stmt.QueryRowContext(j.Ctx, j.Args...)
-		} else {
-			j.Result <- &rowReadResult{Row: nil, Err: err}
-			return
-		}
-	}
-	if row == nil {
-		j.Result <- &rowReadResult{Row: nil, Err: sql.ErrNoRows}
+		j.Result <- &rowReadResult{Row: nil, Err: err}
 		return
 	}
 
@@ -297,33 +248,11 @@ func (rw *readerWorker) processRowsReadJob(j *rowsReadJob) {
 	defer lease.Release()
 
 	rows, err := lease.Stmt.QueryContext(j.Ctx, j.Args...)
-	if rows == nil {
-		j.Result <- &rowsReadResult{Rows: nil, Err: sql.ErrNoRows}
+	if err != nil {
+		j.Result <- &rowsReadResult{Rows: nil, Err: err}
 		return
 	}
-
-	if err != nil {
-		if errors.Is(err, driver.ErrBadConn) {
-			_ = rw.conn.Close()
-			if err := rw.acquireConn(); err != nil {
-				j.Result <- &rowsReadResult{Rows: nil, Err: err}
-				return
-			}
-
-			lease, err = rw.getOrPrepare(j.Ctx, j.Name, j.SQLText)
-			if err != nil {
-				j.Result <- &rowsReadResult{Rows: nil, Err: err}
-				return
-			}
-			defer lease.Release()
-
-			rows, err = lease.Stmt.QueryContext(j.Ctx, j.Args...)
-		} else {
-			j.Result <- &rowsReadResult{Rows: nil, Err: err}
-			return
-		}
-	}
-	if err != nil || rows == nil {
+	if rows == nil {
 		j.Result <- &rowsReadResult{Rows: nil, Err: sql.ErrNoRows}
 		return
 	}
