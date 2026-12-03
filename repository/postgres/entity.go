@@ -39,6 +39,19 @@ func (r *PostgresRepository) CreateEntity(ctx context.Context, entity *dbt.Entit
 // CreateAsset implements the Repository interface.
 func (r *PostgresRepository) CreateAsset(ctx context.Context, asset oam.Asset) (*dbt.Entity, error) {
 	ctx = relaxed(ctx)
+	eid, err := r.upsertAsset(ctx, asset)
+	if err != nil {
+		return nil, err
+	}
+
+	etype := normalizeType(string(asset.AssetType()))
+	r.types.put(eid, etype)
+	return r.fetchEntityOfType(ctx, eid, etype)
+}
+
+// upsertAsset upserts the asset through its type's function and returns the
+// entity's ID.
+func (r *PostgresRepository) upsertAsset(ctx context.Context, asset oam.Asset) (int64, error) {
 	var eid int64
 	var err error
 
@@ -90,16 +103,9 @@ func (r *PostgresRepository) CreateAsset(ctx context.Context, asset oam.Asset) (
 	case oam.URL:
 		eid, err = r.upsertURL(ctx, asset.(*oamurl.URL))
 	default:
-		return nil, fmt.Errorf("unsupported asset type %q", asset.AssetType())
+		return 0, fmt.Errorf("unsupported asset type %q", asset.AssetType())
 	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	etype := normalizeType(string(asset.AssetType()))
-	r.types.put(eid, etype)
-	return r.fetchEntityOfType(ctx, eid, etype)
+	return eid, err
 }
 
 // FindEntityById implements the Repository interface.

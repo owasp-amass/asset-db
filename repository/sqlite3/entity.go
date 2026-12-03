@@ -36,6 +36,16 @@ func (r *SqliteRepository) CreateEntity(ctx context.Context, entity *dbt.Entity)
 
 // CreateAsset implements the Repository interface.
 func (r *SqliteRepository) CreateAsset(ctx context.Context, asset oam.Asset) (*dbt.Entity, error) {
+	eid, err := r.upsertAsset(ctx, asset)
+	if err != nil {
+		return nil, err
+	}
+	return r.idToEntity(ctx, eid)
+}
+
+// upsertAsset upserts the asset through its type's function and returns the
+// entity's ID.
+func (r *SqliteRepository) upsertAsset(ctx context.Context, asset oam.Asset) (int64, error) {
 	var eid int64
 	var err error
 
@@ -87,13 +97,9 @@ func (r *SqliteRepository) CreateAsset(ctx context.Context, asset oam.Asset) (*d
 	case oam.URL:
 		eid, err = r.upsertURL(ctx, asset.(*oamurl.URL))
 	default:
-		return nil, fmt.Errorf("unsupported asset type %q", asset.AssetType())
+		return 0, fmt.Errorf("unsupported asset type %q", asset.AssetType())
 	}
-
-	if err != nil {
-		return nil, err
-	}
-	return r.idToEntity(ctx, eid)
+	return eid, err
 }
 
 func normalizeType(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
