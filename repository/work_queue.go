@@ -25,6 +25,9 @@ type WorkQueue interface {
 	EnqueueWork(ctx context.Context, queue, kind string, keys ...string) error
 	// HasWork returns those of keys that are in the queue, in any state.
 	HasWork(ctx context.Context, queue string, keys ...string) (map[string]bool, error)
+	// WorkDone returns those of keys whose work is done: acked, and not
+	// enqueued again since.
+	WorkDone(ctx context.Context, queue string, keys ...string) (map[string]bool, error)
 	// ClaimWork leases to owner up to n of the oldest items of the kind that
 	// are queued or whose lease has expired, and returns their keys, oldest
 	// first. A ttl of 0 leases them until they are acked or released.

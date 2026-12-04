@@ -56,6 +56,9 @@ func TestSQLiteWorkQueue(t *testing.T) {
 	require.NoError(t, db.ReleaseWork(ctx, q, "b", "w1"), "releasing")
 	c = countWork(t, db, q, fqdn)
 	assert.Equal(t, types.WorkCounts{Queued: 1, Leased: 1, Done: 1}, c)
+	finished, err := db.WorkDone(ctx, q, "a", "b", "c", "z")
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{"a": true}, finished, "only the acked item is done")
 
 	got, err = db.ClaimWork(ctx, q, fqdn, "w2", 5, time.Hour)
 	require.NoError(t, err)

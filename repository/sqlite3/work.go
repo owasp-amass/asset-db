@@ -53,6 +53,18 @@ func (r *SqliteRepository) EnqueueWork(ctx context.Context, queue, kind string, 
 
 // HasWork implements repository.WorkQueue.
 func (r *SqliteRepository) HasWork(ctx context.Context, queue string, keys ...string) (map[string]bool, error) {
+	return r.workIn(ctx, "work.has", queue, keys, "")
+}
+
+// WorkDone implements repository.WorkQueue.
+func (r *SqliteRepository) WorkDone(ctx context.Context, queue string, keys ...string) (map[string]bool, error) {
+	return r.workIn(ctx, "work.done", queue, keys, ` AND state = 2`)
+}
+
+// workIn returns those of keys that are in the queue and meet the condition
+// cond, which is added to the query; name names the query.
+func (r *SqliteRepository) workIn(ctx context.Context, name, queue string, keys []string,
+	cond string) (map[string]bool, error) {
 	keys, err := types.WorkKeys(queue, keys)
 	if err != nil {
 		return nil, err
@@ -67,8 +79,8 @@ func (r *SqliteRepository) HasWork(ctx context.Context, queue string, keys ...st
 	}
 
 	ch := make(chan *rowsReadResult, 1)
-	r.rpool.Submit(&rowsReadJob{Ctx: ctx, Name: "work.has", SQLText: `SELECT key FROM work_item
-        WHERE queue = :queue AND key IN (SELECT value FROM json_each(:keys))`,
+	r.rpool.Submit(&rowsReadJob{Ctx: ctx, Name: name, SQLText: `SELECT key FROM work_item
+        WHERE queue = :queue AND key IN (SELECT value FROM json_each(:keys))` + cond,
 		Args: []any{sql.Named("queue", queue), sql.Named("keys", string(list))}, Result: ch})
 	result := <-ch
 	if result.Err != nil {

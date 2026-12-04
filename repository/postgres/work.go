@@ -45,6 +45,18 @@ func (r *PostgresRepository) EnqueueWork(ctx context.Context, queue, kind string
 
 // HasWork implements repository.WorkQueue.
 func (r *PostgresRepository) HasWork(ctx context.Context, queue string, keys ...string) (map[string]bool, error) {
+	return r.workIn(ctx, queue, keys, "")
+}
+
+// WorkDone implements repository.WorkQueue.
+func (r *PostgresRepository) WorkDone(ctx context.Context, queue string, keys ...string) (map[string]bool, error) {
+	return r.workIn(ctx, queue, keys, ` AND state = 2`)
+}
+
+// workIn returns those of keys that are in the queue and meet the condition
+// cond, which is added to the query.
+func (r *PostgresRepository) workIn(ctx context.Context, queue string, keys []string,
+	cond string) (map[string]bool, error) {
 	keys, err := types.WorkKeys(queue, keys)
 	if err != nil {
 		return nil, err
@@ -54,7 +66,7 @@ func (r *PostgresRepository) HasWork(ctx context.Context, queue string, keys ...
 		return out, nil
 	}
 
-	j := NewRowsJob(ctx, `SELECT key FROM public.work_item WHERE queue = @queue AND key = ANY(@keys::text[])`,
+	j := NewRowsJob(ctx, `SELECT key FROM public.work_item WHERE queue = @queue AND key = ANY(@keys::text[])`+cond,
 		pgx.NamedArgs{"queue": queue, "keys": keys}, func(rows pgx.Rows) error {
 			for rows.Next() {
 				var k string
