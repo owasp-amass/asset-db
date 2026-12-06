@@ -18,7 +18,11 @@ var store *NeoRepository
 
 func TestMain(m *testing.M) {
 	var err error
-	dsn := "bolt://neo4j:hackme4fun@localhost:7687/amass"
+	// a disposable server for these tests, such as the CI job's
+	dsn := os.Getenv("ASSETDB_NEO4J_TEST_DSN")
+	if dsn == "" {
+		dsn = "bolt://neo4j:hackme4fun@localhost:7687/amass"
+	}
 
 	store, err = New("neo4j", dsn)
 	if err != nil {

@@ -58,3 +58,33 @@ jobs:
           go-version-file: 'go.mod'
       - run: |
           go test -v -cover ./...
+
+  neo4j:
+    # The Neo4j repository's tests are tagged integration: they run here
+    # against a disposable server, with no password.
+    name: neo4j
+    runs-on: ubuntu-24.04
+    env:
+      ASSETDB_NEO4J_TEST_DSN: bolt://localhost:7687/neo4j
+    services:
+      neo4j:
+        image: neo4j:5
+        env:
+          NEO4J_AUTH: none
+        ports:
+          - 7687:7687
+        options: >-
+          --health-cmd "cypher-shell 'RETURN 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: 'go.mod'
+      - name: Neo4j repository and schema
+        run: |
+          go test -v -count=1 -tags integration ./repository/neo4j/
+          go test -v -count=1 -run TestNewNeo4j .
