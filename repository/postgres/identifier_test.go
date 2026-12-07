@@ -272,3 +272,35 @@ func (suite *PostgresIdentifierTestSuite) TestFindEntitiesByTypeForIdentifier() 
 		)
 	}
 }
+
+// Identifiers whose keys differ only in case are two assets, each with its
+// own entity: the page titles of two hosts, or one name claimed as written
+// by two sources.
+func (suite *PostgresIdentifierTestSuite) TestIdentifiersDifferingInCase() {
+	t := suite.T()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var ids []string
+	for _, title := range []string{"OWASP Top Ten", "OWASP Top ten", "owasp top ten"} {
+		ent, err := suite.db.CreateAsset(ctx, &oamgen.Identifier{UniqueID: "http_title:" + title, ID: title,
+			Type: "http_title"})
+		assert.NoError(t, err, "Failed to store the title %q", title)
+		if assert.NotNil(t, ent, "No entity for the title %q", title) {
+			ids = append(ids, ent.ID)
+		}
+	}
+	assert.Len(t, ids, 3)
+	if len(ids) == 3 {
+		assert.NotEqual(t, ids[0], ids[1], "Titles differing in case share an entity")
+		assert.NotEqual(t, ids[1], ids[2], "Titles differing in case share an entity")
+	}
+
+	// the same key again is the same entity
+	again, err := suite.db.CreateAsset(ctx, &oamgen.Identifier{UniqueID: "http_title:OWASP Top Ten",
+		ID: "OWASP Top Ten", Type: "http_title"})
+	assert.NoError(t, err)
+	if again != nil && len(ids) > 0 {
+		assert.Equal(t, ids[0], again.ID, "The same title made a second entity")
+	}
+}
