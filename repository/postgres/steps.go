@@ -47,7 +47,7 @@ func (r *PostgresRepository) ReadSteps(ctx context.Context, ids []string, steps 
 	seen := ""
 	if !since.IsZero() {
 		args = append(args, since.UTC())
-		seen = " AND e.updated_at >= $2"
+		seen = " AND updated_at >= $2"
 	}
 	// branch selects the edges one direction's steps follow from the ids:
 	// owner is the end that is in ids.
@@ -60,25 +60,31 @@ func (r *PostgresRepository) ReadSteps(ctx context.Context, ids []string, steps 
 
 		n := len(args)
 		args = append(args, from, label, rel, to)
+		// The edges of the ids with a step's label are read first, by the
+		// index that leads with the ids' end (OFFSET 0 keeps the planner from
+		// flattening the subquery). Joined freely, the planner can start
+		// from a step's type instead, reading every entity of it (every URL
+		// of a large crawl) to keep the few edges of the ids: 110 ms against
+		// 0.3 ms for 200 ids, whatever the table statistics.
 		return fmt.Sprintf(`SELECT e.edge_id,t.name AS etype,e.from_entity_id,e.to_entity_id,e.content,e.created_at,e.updated_at
-            FROM public.edge e
+            FROM (SELECT * FROM public.edge
+                   WHERE %[6]s = ANY($1) AND label = ANY($%[2]d::citext[])%[5]s OFFSET 0) e
             JOIN public.edge_type_lu t ON t.id=e.etype_id
             JOIN public.entity fe ON fe.entity_id=e.from_entity_id
             JOIN public.entity_type_lu ft ON ft.id=fe.etype_id
             JOIN public.entity te ON te.entity_id=e.to_entity_id
             JOIN public.entity_type_lu tt ON tt.id=te.etype_id
-            JOIN unnest($%d::text[],$%d::text[],$%d::text[],$%d::text[]) AS s(from_t,label,rel_t,to_t)
+            JOIN unnest($%[1]d::text[],$%[2]d::text[],$%[3]d::text[],$%[4]d::text[]) AS s(from_t,label,rel_t,to_t)
               ON s.from_t=lower(ft.name::text) AND s.label=lower(e.label::text) AND s.rel_t=lower(t.name::text)
-             AND s.to_t=lower(tt.name::text)
-            WHERE %s = ANY($1)%s`, n+1, n+2, n+3, n+4, owner, seen)
+             AND s.to_t=lower(tt.name::text)`, n+1, n+2, n+3, n+4, seen, owner)
 	}
 
 	var parts []string
 	if len(forward) > 0 {
-		parts = append(parts, branch(forward, "e.from_entity_id"))
+		parts = append(parts, branch(forward, "from_entity_id"))
 	}
 	if len(backward) > 0 {
-		parts = append(parts, branch(backward, "e.to_entity_id"))
+		parts = append(parts, branch(backward, "to_entity_id"))
 	}
 	query := parts[0]
 	if len(parts) > 1 {
