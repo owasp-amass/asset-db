@@ -99,10 +99,12 @@ func TestTagQueries(t *testing.T) {
 	query, params, err := mergeTagQuery("EdgeTag", "edge_id", "e1", &general.SimpleProperty{PropertyName: "title",
 		PropertyValue: hostile}, props)
 	assert.NoError(t, err, "a simple property merge should build")
-	assert.Equal(t, "MERGE (p:EdgeTag:SimpleProperty {edge_id: $owner, property_name: $i0, property_value: $i1}) "+
-		"ON CREATE SET p = $props, p.edge_id = $owner ON MATCH SET p += $seen RETURN p", query,
+	assert.Equal(t, "MERGE (p:EdgeTag:SimpleProperty {edge_id: $owner, property_name: $i0, property_value: $i1, "+
+		"source: $i2}) ON CREATE SET p = $props, p.edge_id = $owner ON MATCH SET p += $seen RETURN p", query,
 		"the simple property merge is not as expected")
 	assert.Equal(t, hostile, params["i1"], "the property value should be a parameter")
+	// the collector is part of the identity: none is an empty source
+	assert.Equal(t, "", params["i2"], "the property's source should be a parameter")
 	seen := params["seen"].(map[string]any)
 	assert.NotContains(t, seen, "tag_id", "a stored tag keeps its id")
 	assert.NotContains(t, seen, "created_at", "a stored tag keeps its first-seen time")

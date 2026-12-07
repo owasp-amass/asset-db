@@ -73,3 +73,16 @@ func storedValue(property oam.Property) string {
 
 	return property.Value()
 }
+
+// tagSource is the collector a property names (its "source"), which is part
+// of a tag's identity: the same name and value from two collectors are two
+// tags (migration 017). It is "" for a property that names none.
+func tagSource(content string) string {
+	var p struct {
+		Source string `json:"source"`
+	}
+	if err := json.Unmarshal([]byte(content), &p); err != nil {
+		return ""
+	}
+	return p.Source
+}

@@ -76,7 +76,29 @@ func InitializeSchema(driver neo4jdb.DriverWithContext, dbname string) error {
 		return err
 	}
 
+	if err := tagSources(driver, dbname); err != nil {
+		return err
+	}
 	return entitiesContentIndexes(driver, dbname)
+}
+
+// tagSourceStatements give every tag the collector it was written by
+// (source) as part of its identity: a tag stored before names none (empty).
+// A vulnerability's own data source, kept as source before, moves to
+// data_source first. Each statement changes only tags it has not changed.
+var tagSourceStatements = []string{
+	"MATCH (p:VulnProperty) WHERE p.data_source IS NULL SET p.data_source = coalesce(p.source, ''), p.source = ''",
+	"MATCH (p:EntityTag) WHERE p.source IS NULL AND p.ttype <> 'SourceProperty' SET p.source = ''",
+	"MATCH (p:EdgeTag) WHERE p.source IS NULL AND p.ttype <> 'SourceProperty' SET p.source = ''",
+}
+
+func tagSources(driver neo4jdb.DriverWithContext, dbname string) error {
+	for _, stmt := range tagSourceStatements {
+		if err := executeQuery(driver, dbname, stmt); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func entitiesContentIndexes(driver neo4jdb.DriverWithContext, dbname string) error {

@@ -78,7 +78,8 @@ func nodeToDNSRecordProperty(node neo4jdb.Node) (*dns.DNSRecordProperty, error) 
 			Class:  class,
 			TTL:    ttl,
 		},
-		Data: data,
+		Data:   data,
+		Source: optionalString(node, "source"),
 	}, nil
 }
 
@@ -96,7 +97,18 @@ func nodeToSimpleProperty(node neo4jdb.Node) (*general.SimpleProperty, error) {
 	return &general.SimpleProperty{
 		PropertyName:  name,
 		PropertyValue: value,
+		Source:        optionalString(node, "source"),
 	}, nil
+}
+
+// optionalString is a node's string property, or "" when it has none (a tag
+// stored before the property was kept).
+func optionalString(node neo4jdb.Node, key string) string {
+	v, err := neo4jdb.GetProperty[string](node, key)
+	if err != nil {
+		return ""
+	}
+	return v
 }
 
 func nodeToSourceProperty(node neo4jdb.Node) (*general.SourceProperty, error) {
@@ -128,11 +140,6 @@ func nodeToVulnProperty(node neo4jdb.Node) (*platform.VulnProperty, error) {
 		return nil, err
 	}
 
-	source, err := neo4jdb.GetProperty[string](node, "source")
-	if err != nil {
-		return nil, err
-	}
-
 	category, err := neo4jdb.GetProperty[string](node, "category")
 	if err != nil {
 		return nil, err
@@ -151,10 +158,11 @@ func nodeToVulnProperty(node neo4jdb.Node) (*platform.VulnProperty, error) {
 	return &platform.VulnProperty{
 		ID:          vid,
 		Description: desc,
-		Source:      source,
+		DataSource:  optionalString(node, "data_source"),
 		Category:    category,
 		Enumeration: enum,
 		Reference:   ref,
+		Source:      optionalString(node, "source"),
 	}, nil
 }
 
@@ -166,7 +174,7 @@ func nodeToHTTPResponseProperty(node neo4jdb.Node) (*url.HTTPResponseProperty, e
 		return nil, err
 	}
 
-	p := &url.HTTPResponseProperty{Status: int(status)}
+	p := &url.HTTPResponseProperty{Status: int(status), Source: optionalString(node, "source")}
 	if raw, err := neo4jdb.GetProperty[string](node, "headers"); err == nil && raw != "" {
 		if err := json.Unmarshal([]byte(raw), &p.Headers); err != nil {
 			return nil, err

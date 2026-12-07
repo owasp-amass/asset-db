@@ -23,7 +23,7 @@ const tagEntityText = `
 INSERT INTO entity_tag(entity_id, ttype_id, property_name, property_value, content)
 VALUES (:entity_id, (SELECT id FROM tag_type_lu WHERE name = lower(:ttype_name) LIMIT 1), 
 	:property_name, :property_value, coalesce(:content, '{}'))
-ON CONFLICT(entity_id, ttype_id, property_name, property_value) DO UPDATE SET
+ON CONFLICT(entity_id, ttype_id, property_name, property_value, tag_source) DO UPDATE SET
     content = CASE
         WHEN json_patch(entity_tag.content, coalesce(excluded.content,'{}')) IS NOT entity_tag.content
           THEN json_patch(entity_tag.content, coalesce(excluded.content,'{}'))
@@ -31,13 +31,14 @@ ON CONFLICT(entity_id, ttype_id, property_name, property_value) DO UPDATE SET
     END,
     updated_at = CURRENT_TIMESTAMP`
 
-// Params: :entity_id, :ttype_name, :property_name, :property_value
+// Params: :entity_id, :ttype_name, :property_name, :property_value, :tag_source
 const selectEntityTagIDText = `
 SELECT tag_id FROM entity_tag 
 JOIN tag_type_lu tt ON tt.id = entity_tag.ttype_id
 WHERE entity_tag.entity_id = :entity_id AND tt.name = lower(:ttype_name) 
   AND entity_tag.property_name = :property_name 
   AND coalesce(entity_tag.property_value,'∅') = coalesce(:property_value,'∅')
+  AND entity_tag.tag_source = :tag_source
 LIMIT 1`
 
 // CreateEntityTag implements the Repository interface.
@@ -186,6 +187,7 @@ func (r *SqliteRepository) tagEntity(ctx context.Context, entityID int64, proper
 			sql.Named("ttype_name", ttype),
 			sql.Named("property_name", property.Name()),
 			sql.Named("property_value", storedValue(property)),
+			sql.Named("tag_source", tagSource(content)),
 		},
 		Result: ch,
 	})

@@ -23,7 +23,7 @@ const tagEdgeText = `
 INSERT INTO edge_tag(edge_id, ttype_id, property_name, property_value, content)
 VALUES (:edge_id, (SELECT id FROM tag_type_lu WHERE name = lower(:ttype_name) LIMIT 1), 
 	:property_name, :property_value, coalesce(:content, '{}'))
-ON CONFLICT(edge_id, ttype_id, property_name, property_value) DO UPDATE SET
+ON CONFLICT(edge_id, ttype_id, property_name, property_value, tag_source) DO UPDATE SET
     content = CASE
         WHEN json_patch(edge_tag.content, coalesce(excluded.content,'{}')) IS NOT edge_tag.content
           THEN json_patch(edge_tag.content, coalesce(excluded.content,'{}'))
@@ -31,13 +31,14 @@ ON CONFLICT(edge_id, ttype_id, property_name, property_value) DO UPDATE SET
     END,
     updated_at = CURRENT_TIMESTAMP`
 
-// Params: :edge_id, :ttype_name, :property_name, :property_value
+// Params: :edge_id, :ttype_name, :property_name, :property_value, :tag_source
 const selectEdgeTagIDText = `
 SELECT tag_id FROM edge_tag 
 JOIN tag_type_lu tt ON tt.id = edge_tag.ttype_id
 WHERE edge_tag.edge_id = :edge_id AND tt.name = lower(:ttype_name) 
   AND edge_tag.property_name = :property_name 
   AND coalesce(edge_tag.property_value,'∅') = coalesce(:property_value,'∅')
+  AND edge_tag.tag_source = :tag_source
 LIMIT 1`
 
 func (r *SqliteRepository) CreateEdgeTag(ctx context.Context, edge *dbt.Edge, tag *dbt.EdgeTag) (*dbt.EdgeTag, error) {
@@ -182,6 +183,7 @@ func (r *SqliteRepository) tagEdge(ctx context.Context, edgeID int64, property o
 			sql.Named("ttype_name", ttype),
 			sql.Named("property_name", property.Name()),
 			sql.Named("property_value", storedValue(property)),
+			sql.Named("tag_source", tagSource(content)),
 		},
 		Result: ch,
 	})

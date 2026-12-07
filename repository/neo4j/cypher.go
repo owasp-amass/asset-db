@@ -184,19 +184,22 @@ func tagsOfQuery(kind, owner, id string, since time.Time) (string, map[string]an
 // name and data, a simple property's name and value, a source's name (its
 // confidence is updated, not a second tag, as in the SQL repositories), a
 // vulnerability's ID and description, and an HTTP response's value (its
-// status and a digest of its headers, as in the SQL repositories).
+// status and a digest of its headers, as in the SQL repositories); and, but
+// for a source tag, the collector that wrote it (source, empty for none), so
+// the same value from two collectors is two tags.
 func tagIdentity(prop oam.Property) (map[string]any, error) {
 	switch v := prop.(type) {
 	case *dns.DNSRecordProperty:
-		return map[string]any{"property_name": v.PropertyName, "data": v.Data}, nil
+		return map[string]any{"property_name": v.PropertyName, "data": v.Data, "source": v.Source}, nil
 	case *general.SimpleProperty:
-		return map[string]any{"property_name": v.PropertyName, "property_value": v.PropertyValue}, nil
+		return map[string]any{"property_name": v.PropertyName, "property_value": v.PropertyValue,
+			"source": v.Source}, nil
 	case *general.SourceProperty:
 		return map[string]any{"name": v.Source}, nil
 	case *platform.VulnProperty:
-		return map[string]any{"vuln_id": v.ID, "desc": v.Description}, nil
+		return map[string]any{"vuln_id": v.ID, "desc": v.Description, "source": v.Source}, nil
 	case *url.HTTPResponseProperty:
-		return map[string]any{"property_name": v.Name(), "property_value": v.Value()}, nil
+		return map[string]any{"property_name": v.Name(), "property_value": v.Value(), "source": v.Source}, nil
 	case nil:
 		return nil, errors.New("the property is nil")
 	}
