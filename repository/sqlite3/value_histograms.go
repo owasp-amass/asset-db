@@ -61,10 +61,7 @@ func (r *SqliteRepository) AttributeValueHistogram(ctx context.Context, atype oa
 	}
 
 	// the same column the value search reads (see FindEntitiesByAttribute)
-	valueExpr := fmt.Sprintf("json_extract(a.attrs, '$.%s')", key)
-	if col := promotedColumn(table, key); col != "" {
-		valueExpr = "a." + col
-	}
+	valueExpr := attributeExpr(table, key)
 	return r.histogram(ctx, fmt.Sprintf(`SELECT n, COUNT(*) FROM (
           SELECT COUNT(*) AS n FROM entity e
           JOIN entity_type_lu t ON t.id = e.etype_id AND t.name = ?

@@ -90,15 +90,11 @@ func (r *PostgresRepository) FindEntitiesByAttributeAfter(ctx context.Context, a
 		return nil, false, fmt.Errorf("unknown asset type %q", atype)
 	}
 
-	// A few asset values are promoted out of attrs into dedicated, indexed
-	// columns (e.g. Identifier.id -> id_value, URL.url -> raw_url), so attrs
-	// does not carry them; query the column so the search actually matches and
-	// uses the column's index (exact) or trigram index (contains). Everything
+	// Most asset fields are stored in dedicated columns (an organization's
+	// name in org_name, an FQDN in fqdn, Identifier.id in id_value), so attrs
+	// does not carry them; query the column so the search matches. Everything
 	// else lives in attrs, where the (attrs->>'key') index applies.
-	valueExpr := fmt.Sprintf("a.attrs->>'%s'", key)
-	if col := promotedColumn(table, key); col != "" {
-		valueExpr = "a." + col
-	}
+	valueExpr := attributeExpr(table, key)
 	match, arg := fmt.Sprintf("(%s) = $2", valueExpr), any(value)
 	if contains {
 		match = fmt.Sprintf(`lower(%s) LIKE $2 ESCAPE '\'`, valueExpr)
@@ -135,22 +131,57 @@ func assetTable(atype oam.AssetType) string {
 	return ""
 }
 
-// promotedColumn maps an OAM logical field that FindEntitiesByContent already
-// resolves to a dedicated column (because the writer promotes it out of attrs)
-// to that column name, or "" when the field lives in attrs. Keeping this list
-// beside the attrs fallback keeps value lookups matching whichever place the
-// writer actually stores the field.
-func promotedColumn(table, key string) string {
-	switch table + "." + key {
-	case "identifier.id":
-		return "id_value"
-	case "identifier.id_type":
-		return "id_type"
-	case "url.url":
-		return "raw_url"
-	}
+// attributeColumns maps the OAM fields the writer stores in dedicated
+// columns, by table, to those columns; a field not listed lives in attrs.
+// It mirrors the columns FindEntitiesByContent filters on, so a value search
+// matches wherever the field is stored.
+var attributeColumns = map[string]map[string]string{
+	"account": {"unique_id": "unique_id", "account_type": "account_type", "username": "username",
+		"account_number": "account_number"},
+	"autnumrecord":     {"number": "asn", "handle": "handle", "name": "record_name", "whois_server": "whois_server"},
+	"autonomoussystem": {"number": "asn"},
+	"contactrecord":    {"discovered_at": "discovered_at"},
+	"domainrecord": {"domain": "domain", "name": "record_name", "extension": "extension", "punycode": "punycode",
+		"id": "object_id", "whois_server": "whois_server"},
+	"file":          {"url": "file_url", "name": "basename", "type": "file_type"},
+	"fqdn":          {"name": "fqdn"},
+	"fundstransfer": {"unique_id": "unique_id", "amount": "amount", "reference_number": "reference_number"},
+	"geolocation":   {"unique_id": "unique_id", "latitude": "latitude", "longitude": "longitude"},
+	"identifier":    {"unique_id": "unique_id", "id": "id_value", "id_type": "id_type"},
+	"ipaddress":     {"address": "ip_address"},
+	"ipnetrecord": {"cidr": "record_cidr", "handle": "handle", "name": "record_name", "start_address": "start_address",
+		"end_address": "end_address", "whois_server": "whois_server", "parent_handle": "parent_handle"},
+	"netblock": {"cidr": "netblock_cidr"},
+	"organization": {"unique_id": "unique_id", "name": "org_name", "legal_name": "legal_name",
+		"jurisdiction": "jurisdiction", "registration_id": "registration_id"},
+	"person":         {"unique_id": "unique_id", "full_name": "full_name", "first_name": "first_name", "family_name": "family_name"},
+	"phone":          {"e164": "e164", "country_code": "country_code"},
+	"product":        {"unique_id": "unique_id", "product_name": "product_name", "product_type": "product_type"},
+	"productrelease": {"name": "release_name"},
+	"service":        {"unique_id": "unique_id", "service_type": "service_type"},
+	"storagebucket": {"unique_id": "unique_id", "bucket_name": "bucket_name", "provider": "provider",
+		"service": "service", "exists": "bucket_exists", "public": "is_public"},
+	"streetaddress": {"address": "street_address", "building": "building", "building_number": "building_number",
+		"province": "province", "street_name": "street_name", "unit": "unit", "locality": "locality", "city": "city",
+		"country": "country", "postal_code": "postal_code"},
+	"tlscertificate": {"serial_number": "serial_number", "subject_common_name": "subject_common_name"},
+	"url":            {"url": "raw_url", "scheme": "scheme"},
+}
 
-	return ""
+// promotedColumn returns the column that holds an OAM field of a table, or
+// "" when the field lives in attrs.
+func promotedColumn(table, key string) string {
+	return attributeColumns[table][key]
+}
+
+// attributeExpr is the SQL expression of an OAM field of a table, as text:
+// its column when the writer stores it in one (a column may hold a number or
+// an address), else its value in attrs.
+func attributeExpr(table, key string) string {
+	if col := promotedColumn(table, key); col != "" {
+		return "(a." + col + ")::text"
+	}
+	return fmt.Sprintf("a.attrs->>'%s'", key)
 }
 
 // entitiesByID runs a query selecting entity IDs and loads up to limit of

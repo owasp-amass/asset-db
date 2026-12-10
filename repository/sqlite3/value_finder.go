@@ -84,14 +84,11 @@ func (r *SqliteRepository) FindEntitiesByAttributeAfter(ctx context.Context, aty
 		return nil, false, fmt.Errorf("unknown asset type %q", atype)
 	}
 
-	// A few asset values are promoted out of attrs into dedicated columns
-	// (Identifier.id -> id_value, URL.url -> raw_url), so attrs does not carry
-	// them; query the column so the search actually matches. Everything else
-	// lives in attrs, where the json_extract index applies.
-	valueExpr := fmt.Sprintf("json_extract(a.attrs, '$.%s')", key)
-	if col := promotedColumn(table, key); col != "" {
-		valueExpr = "a." + col
-	}
+	// Most asset fields are stored in dedicated columns (an organization's
+	// name in org_name, an FQDN in fqdn_norm, Identifier.id in id_value), so
+	// attrs does not carry them; query the column so the search matches.
+	// Everything else lives in attrs, where the json_extract index applies.
+	valueExpr := attributeExpr(table, key)
 	match, arg := valueExpr+" = ?", any(value)
 	if contains {
 		match = fmt.Sprintf(`lower(%s) LIKE ? ESCAPE '\'`, valueExpr)
@@ -115,21 +112,21 @@ func (r *SqliteRepository) FindEntitiesByAttributeAfter(ctx context.Context, aty
 	return r.entitiesByID(ctx, query+" ORDER BY e.entity_id LIMIT ?", append(args, limit+1), limit)
 }
 
-// promotedColumn maps an OAM logical field that the writer promotes out of
-// attrs into a dedicated column (so attrs does not carry it) to that column
-// name, or "" when the field lives in attrs. Mirrors the column resolution in
-// FindEntitiesByContent so value lookups match wherever the field is stored.
+// promotedColumn returns the column expression that holds an OAM field of
+// a table (contentRegistry, which FindEntitiesByContent filters on), or ""
+// when the field lives in attrs.
 func promotedColumn(table, key string) string {
-	switch table + "." + key {
-	case "identifier.id":
-		return "id_value"
-	case "identifier.id_type":
-		return "id_type"
-	case "url.url":
-		return "raw_url"
-	}
+	return contentRegistry[table].colMap[key]
+}
 
-	return ""
+// attributeExpr is the SQL expression of an OAM field of a table, as text:
+// its column when the writer stores it in one (a column may hold a number or
+// an address), else its value in attrs.
+func attributeExpr(table, key string) string {
+	if col := promotedColumn(table, key); col != "" {
+		return "CAST(" + col + " AS TEXT)"
+	}
+	return fmt.Sprintf("json_extract(a.attrs, '$.%s')", key)
 }
 
 // entitiesByID runs a query selecting entity IDs and loads up to limit of

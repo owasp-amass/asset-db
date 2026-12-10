@@ -85,10 +85,7 @@ func (r *SqliteRepository) DegreeHistogramWhere(ctx context.Context, direction, 
 		end = "from_entity_id"
 	}
 	// the same column the value search reads (see FindEntitiesByAttribute)
-	valueExpr := fmt.Sprintf("json_extract(a.attrs, '$.%s')", key)
-	if col := promotedColumn(table, key); col != "" {
-		valueExpr = "a." + col
-	}
+	valueExpr := attributeExpr(table, key)
 	return r.histogram(ctx, fmt.Sprintf(`SELECT n, COUNT(*) FROM (
           SELECT COUNT(*) AS n FROM edge ed
           JOIN entity e ON e.entity_id = ed.%[1]s

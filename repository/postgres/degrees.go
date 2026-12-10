@@ -83,10 +83,7 @@ func (r *PostgresRepository) DegreeHistogramWhere(ctx context.Context, direction
 		end = "from_entity_id"
 	}
 	// the same column the value search reads (see FindEntitiesByAttribute)
-	valueExpr := fmt.Sprintf("a.attrs->>'%s'", key)
-	if col := promotedColumn(table, key); col != "" {
-		valueExpr = "a." + col
-	}
+	valueExpr := attributeExpr(table, key)
 	return r.histogram(ctx, fmt.Sprintf(`SELECT n, count(*) FROM (
           SELECT count(*) AS n FROM public.edge ed
           JOIN public.entity e ON e.entity_id = ed.%[1]s

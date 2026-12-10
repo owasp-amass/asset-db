@@ -61,10 +61,7 @@ func (r *PostgresRepository) AttributeValueHistogram(ctx context.Context, atype 
 	}
 
 	// the same column the value search reads (see FindEntitiesByAttribute)
-	valueExpr := fmt.Sprintf("a.attrs->>'%s'", key)
-	if col := promotedColumn(table, key); col != "" {
-		valueExpr = "a." + col
-	}
+	valueExpr := attributeExpr(table, key)
 	return r.histogram(ctx, fmt.Sprintf(`SELECT n, count(*) FROM (
           SELECT count(*) AS n FROM public.entity e
           JOIN public.entity_type_lu t ON t.id = e.etype_id AND t.name = $1
