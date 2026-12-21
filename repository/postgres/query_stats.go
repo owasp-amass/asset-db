@@ -18,8 +18,10 @@ FROM pg_stat_user_tables WHERE schemaname = 'public' ORDER BY seq_tup_read DESC,
 	indexStatsText = `SELECT relname::text, indexrelname::text, idx_scan, pg_relation_size(indexrelid)
 FROM pg_stat_user_indexes WHERE schemaname = 'public' ORDER BY idx_scan, pg_relation_size(indexrelid) DESC, indexrelname`
 
-	statementsLoadedText = `SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements')
-  AND current_setting('shared_preload_libraries') LIKE '%pg_stat_statements%'`
+	// whether the extension is created; whether Postgres loaded it shows
+	// only when its statistics are read, since the setting that says so is
+	// not readable by an ordinary user
+	statementsCreatedText = `SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements')`
 
 	// the queries of this database only; their text is as pg_stat_statements
 	// keeps it, with values made parameters, and cut short
@@ -57,15 +59,15 @@ func (r *PostgresRepository) QueryStats(ctx context.Context, statements int) (*t
 		return nil, err
 	}
 
-	var loaded bool
-	if err := r.statsRows(ctx, statementsLoadedText, nil, func(rows pgx.Rows) error {
-		return rows.Scan(&loaded)
+	var created bool
+	if err := r.statsRows(ctx, statementsCreatedText, nil, func(rows pgx.Rows) error {
+		return rows.Scan(&created)
 	}); err != nil {
 		return nil, err
 	}
-	if !loaded {
-		out.NotRecorded = "pg_stat_statements is not loaded: start Postgres with " +
-			"shared_preload_libraries=pg_stat_statements and create the extension as a superuser"
+	if !created {
+		out.NotRecorded = "pg_stat_statements is not created: create the extension as a superuser, and start " +
+			"Postgres with shared_preload_libraries=pg_stat_statements"
 		return out, nil
 	}
 	if err := r.statsRows(ctx, statementStatsText, pgx.NamedArgs{"limit": statements}, func(rows pgx.Rows) error {
@@ -76,7 +78,7 @@ func (r *PostgresRepository) QueryStats(ctx context.Context, statements int) (*t
 		out.Statements = append(out.Statements, s)
 		return nil
 	}); err != nil {
-		// recorded, but not readable by this user
+		// created, but not loaded at start or not readable by this user
 		out.NotRecorded = "the query statistics could not be read: " + err.Error()
 		return out, nil
 	}
