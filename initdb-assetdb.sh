@@ -29,6 +29,10 @@ psql -v ON_ERROR_STOP=1 --username "postgres" --dbname "$AMASS_DB" <<'EOSQL'
 CREATE EXTENSION IF NOT EXISTS citext    WITH SCHEMA public;
 CREATE EXTENSION IF NOT EXISTS pg_trgm   WITH SCHEMA public;
 CREATE EXTENSION IF NOT EXISTS btree_gin WITH SCHEMA public;
+-- each query's time, for amass db query-stats; it records only when Postgres
+-- starts with shared_preload_libraries=pg_stat_statements (the image's CMD)
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA public;
+GRANT pg_read_all_stats TO :"username";
 
 GRANT USAGE, CREATE ON SCHEMA public TO :"username";
 GRANT ALL ON ALL TABLES IN SCHEMA public TO :"username";

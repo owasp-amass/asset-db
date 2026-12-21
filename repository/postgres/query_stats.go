@@ -1,0 +1,103 @@
+// Copyright © by Jeff Foley 2017-2026. All rights reserved.
+// Use of this source code is governed by Apache 2 LICENSE that can be found in the LICENSE file.
+// SPDX-License-Identifier: Apache-2.0
+
+package postgres
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/owasp-amass/asset-db/types"
+)
+
+const (
+	tableStatsText = `SELECT relname::text, n_live_tup, seq_scan, seq_tup_read, coalesce(idx_scan, 0)
+FROM pg_stat_user_tables WHERE schemaname = 'public' ORDER BY seq_tup_read DESC, relname`
+
+	indexStatsText = `SELECT relname::text, indexrelname::text, idx_scan, pg_relation_size(indexrelid)
+FROM pg_stat_user_indexes WHERE schemaname = 'public' ORDER BY idx_scan, pg_relation_size(indexrelid) DESC, indexrelname`
+
+	statementsLoadedText = `SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements')
+  AND current_setting('shared_preload_libraries') LIKE '%pg_stat_statements%'`
+
+	// the queries of this database only; their text is as pg_stat_statements
+	// keeps it, with values made parameters, and cut short
+	statementStatsText = `SELECT left(query, 400), calls, total_exec_time, mean_exec_time, rows
+FROM pg_stat_statements
+WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
+ORDER BY total_exec_time DESC LIMIT @limit`
+)
+
+// QueryStats implements repository.StatsReader.
+func (r *PostgresRepository) QueryStats(ctx context.Context, statements int) (*types.QueryStats, error) {
+	if statements <= 0 || statements > types.MaxStatements {
+		statements = types.MaxStatements
+	}
+
+	out := &types.QueryStats{Tables: []types.TableStats{}, Indexes: []types.IndexStats{}}
+	if err := r.statsRows(ctx, tableStatsText, nil, func(rows pgx.Rows) error {
+		var t types.TableStats
+		if err := rows.Scan(&t.Name, &t.Rows, &t.SeqScans, &t.SeqRowsRead, &t.IndexScans); err != nil {
+			return err
+		}
+		out.Tables = append(out.Tables, t)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	if err := r.statsRows(ctx, indexStatsText, nil, func(rows pgx.Rows) error {
+		var i types.IndexStats
+		if err := rows.Scan(&i.Table, &i.Name, &i.Scans, &i.Bytes); err != nil {
+			return err
+		}
+		out.Indexes = append(out.Indexes, i)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	var loaded bool
+	if err := r.statsRows(ctx, statementsLoadedText, nil, func(rows pgx.Rows) error {
+		return rows.Scan(&loaded)
+	}); err != nil {
+		return nil, err
+	}
+	if !loaded {
+		out.NotRecorded = "pg_stat_statements is not loaded: start Postgres with " +
+			"shared_preload_libraries=pg_stat_statements and create the extension as a superuser"
+		return out, nil
+	}
+	if err := r.statsRows(ctx, statementStatsText, pgx.NamedArgs{"limit": statements}, func(rows pgx.Rows) error {
+		var s types.StatementStats
+		if err := rows.Scan(&s.Query, &s.Calls, &s.TotalMS, &s.MeanMS, &s.Rows); err != nil {
+			return err
+		}
+		out.Statements = append(out.Statements, s)
+		return nil
+	}); err != nil {
+		// recorded, but not readable by this user
+		out.NotRecorded = "the query statistics could not be read: " + err.Error()
+		return out, nil
+	}
+	out.Recorded = true
+	return out, nil
+}
+
+// statsRows runs a statistics query, calling each for every row.
+func (r *PostgresRepository) statsRows(ctx context.Context, query string, args pgx.NamedArgs,
+	each func(pgx.Rows) error) error {
+	if args == nil {
+		args = pgx.NamedArgs{}
+	}
+	j := NewRowsJob(ctx, query, args, func(rows pgx.Rows) error {
+		for rows.Next() {
+			if err := each(rows); err != nil {
+				return err
+			}
+		}
+		return rows.Err()
+	})
+	r.rpool.Submit(j)
+	return j.Wait()
+}
