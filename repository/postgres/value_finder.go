@@ -94,18 +94,8 @@ func (r *PostgresRepository) FindEntitiesByAttributeAfter(ctx context.Context, a
 	// name in org_name, an FQDN in fqdn, Identifier.id in id_value), so attrs
 	// does not carry them; query the column so the search matches. Everything
 	// else lives in attrs, where the (attrs->>'key') index applies.
-	valueExpr := attributeExpr(table, key)
-	match, arg := fmt.Sprintf("(%s) = $2", valueExpr), any(value)
-	if contains {
-		match = fmt.Sprintf(`lower(%s) LIKE $2 ESCAPE '\'`, valueExpr)
-		arg = valuequery.LikePattern(value)
-	}
-
+	query, arg := attributeQuery(table, key, value, contains)
 	args := []any{table, arg}
-	query := fmt.Sprintf(`SELECT e.entity_id FROM public.entity e
-        JOIN public.entity_type_lu t ON t.id = e.etype_id AND t.name = $1
-        JOIN public.%s a ON a.id = e.row_id
-        WHERE %s`, table, match)
 	if !since.IsZero() {
 		args = append(args, since.UTC())
 		query += fmt.Sprintf(" AND e.updated_at >= $%d", len(args))
@@ -117,6 +107,31 @@ func (r *PostgresRepository) FindEntitiesByAttributeAfter(ctx context.Context, a
 
 	args = append(args, limit+1)
 	return r.entitiesByID(ctx, query+fmt.Sprintf(" ORDER BY e.entity_id LIMIT $%d", len(args)), args, limit)
+}
+
+// attributeQuery selects the entities of a table's assets whose field key
+// equals value, or contains it, ready for more conditions: $1 is the table's
+// type name and $2 the value or its LIKE pattern, returned.
+//
+// A contains-search finds its matches first, by the field's trigram index,
+// and orders only those. Asked to order every entity and stop at the limit,
+// the planner walks the entities in order and reads each one's asset, which
+// on a large store reads every asset when the matches are few or many.
+func attributeQuery(table, key, value string, contains bool) (string, any) {
+	valueExpr := attributeExpr(table, key)
+	if !contains {
+		return fmt.Sprintf(`SELECT e.entity_id FROM public.entity e
+        JOIN public.entity_type_lu t ON t.id = e.etype_id AND t.name = $1
+        JOIN public.%s a ON a.id = e.row_id
+        WHERE (%s) = $2`, table, valueExpr), value
+	}
+
+	return fmt.Sprintf(`WITH m AS MATERIALIZED (SELECT a.id FROM public.%s a
+        WHERE lower(%s) LIKE $2 ESCAPE '\')
+        SELECT e.entity_id FROM public.entity e
+        JOIN public.entity_type_lu t ON t.id = e.etype_id AND t.name = $1
+        JOIN m ON m.id = e.row_id
+        WHERE TRUE`, table, valueExpr), valuequery.LikePattern(value)
 }
 
 // assetTable returns the table of an OAM asset type, or "" for an unknown

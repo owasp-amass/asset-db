@@ -51,6 +51,18 @@ var changedEntitiesText = func() string {
 	return strings.Join(parts, "\nUNION\n")
 }()
 
+// changedTypesText lists the asset types with an asset created or updated
+// at or after @since, by each asset table's updated_at index.
+var changedTypesText = func() string {
+	var parts []string
+	for _, at := range oam.AssetList {
+		parts = append(parts, fmt.Sprintf(`SELECT '%s' WHERE EXISTS
+         (SELECT 1 FROM public.%s WHERE updated_at >= @since)`, at, normalizeType(string(at))))
+	}
+
+	return strings.Join(parts, "\nUNION ALL\n")
+}()
+
 // GraphChanges implements repository.ChangeReader.
 func (r *PostgresRepository) GraphChanges(ctx context.Context, since time.Time) (*types.GraphChanges, error) {
 	out := &types.GraphChanges{}
@@ -74,6 +86,21 @@ func (r *PostgresRepository) GraphChanges(ctx context.Context, since time.Time) 
 			}
 
 			out.EntityIDs = append(out.EntityIDs, strconv.FormatInt(id, 10))
+		}
+		return rows.Err()
+	})
+	r.rpool.Submit(j)
+	if err := j.Wait(); err != nil {
+		return nil, err
+	}
+
+	j = NewRowsJob(ctx, changedTypesText, pgx.NamedArgs{"since": since}, func(rows pgx.Rows) error {
+		for rows.Next() {
+			var atype string
+			if err := rows.Scan(&atype); err != nil {
+				return err
+			}
+			out.AssetTypes = append(out.AssetTypes, atype)
 		}
 		return rows.Err()
 	})

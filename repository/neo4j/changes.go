@@ -96,5 +96,19 @@ func (neo *NeoRepository) GraphChanges(ctx context.Context, since time.Time) (*t
 		}
 	}
 
+	// an entity node is labeled with its asset type and holds its asset
+	result, err = neo4jdb.ExecuteQuery(tctx, neo.DB, `MATCH (n:Entity) WHERE n.updated_at >= $since
+UNWIND labels(n) AS label WITH DISTINCT label WHERE label <> 'Entity' RETURN label`,
+		map[string]any{"since": timeToNeo4jTime(since)},
+		neo4jdb.EagerResultTransformer, neo4jdb.ExecuteQueryWithDatabase(neo.dbname))
+	if err != nil {
+		return nil, err
+	}
+	for _, record := range result.Records {
+		if label, isnil, err := neo4jdb.GetRecordValue[string](record, "label"); err == nil && !isnil {
+			out.AssetTypes = append(out.AssetTypes, label)
+		}
+	}
+
 	return out, nil
 }

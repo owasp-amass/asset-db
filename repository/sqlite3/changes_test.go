@@ -6,12 +6,14 @@ package sqlite3
 
 import (
 	"context"
+	"net/netip"
 	"testing"
 	"time"
 
 	dbt "github.com/owasp-amass/asset-db/types"
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
+	oamnet "github.com/owasp-amass/open-asset-model/network"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -43,8 +45,14 @@ func TestSQLiteGraphChanges(t *testing.T) {
 	_, err = db.CreateEntityProperty(ctx, a, &oamgen.SimpleProperty{PropertyName: "note", PropertyValue: "changed"})
 	require.NoError(t, err)
 
+	_, err = db.CreateAsset(ctx, &oamnet.Netblock{CIDR: netip.MustParsePrefix("198.51.100.0/24"), Type: "IPv4"})
+	require.NoError(t, err)
+
 	changed, err := db.GraphChanges(ctx, start.Now)
 	require.NoError(t, err)
+	assert.Contains(t, changed.AssetTypes, "FQDN", "a type with a new asset")
+	assert.Contains(t, changed.AssetTypes, "Netblock", "a type with a new asset")
+	assert.NotContains(t, changed.AssetTypes, "Organization", "a type with none")
 	assert.Contains(t, changed.EntityIDs, c.ID, "a new entity")
 	assert.Contains(t, changed.EntityIDs, a.ID, "an entity with a new tag")
 	assert.Equal(t, start.Deletions, changed.Deletions)

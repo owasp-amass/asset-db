@@ -20,4 +20,9 @@ type GraphChanges struct {
 	// ends of each edge created or updated since then, and the entities
 	// whose tags, or whose edges' tags, were. Empty when since is zero.
 	EntityIDs []string `json:"entity_ids,omitempty"`
+	// AssetTypes are the types of the assets created or updated since then,
+	// by their Open Asset Model names, so a reader can tell when an answer
+	// no single entity holds, such as which netblock holds an address, may
+	// have changed. Empty when since is zero.
+	AssetTypes []string `json:"asset_types,omitempty"`
 }

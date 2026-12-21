@@ -48,6 +48,18 @@ var changedEntitiesText = func() string {
 	return strings.Join(parts, "\nUNION\n")
 }()
 
+// changedTypesText lists the asset types with an asset created or updated
+// at or after :since.
+var changedTypesText = func() string {
+	var parts []string
+	for _, at := range oam.AssetList {
+		parts = append(parts, fmt.Sprintf(`SELECT '%s' WHERE EXISTS
+         (SELECT 1 FROM %s WHERE updated_at >= :since)`, at, normalizeType(string(at))))
+	}
+
+	return strings.Join(parts, "\nUNION ALL\n")
+}()
+
 // GraphChanges implements repository.ChangeReader.
 func (r *SqliteRepository) GraphChanges(ctx context.Context, since time.Time) (*types.GraphChanges, error) {
 	out := &types.GraphChanges{}
@@ -98,6 +110,30 @@ func (r *SqliteRepository) GraphChanges(ctx context.Context, since time.Time) (*
 
 		out.EntityIDs = append(out.EntityIDs, strconv.FormatInt(id, 10))
 	}
+	if err := result.Rows.Err(); err != nil {
+		return nil, err
+	}
 
-	return out, result.Rows.Err()
+	typeRows := make(chan *rowsReadResult, 1)
+	r.rpool.Submit(&rowsReadJob{
+		Ctx:     ctx,
+		Name:    "graph.changes.types",
+		SQLText: changedTypesText,
+		Args:    []any{sql.Named("since", since.UTC().Format(changeTimeLayout))},
+		Result:  typeRows,
+	})
+	typed := <-typeRows
+	if typed.Err != nil {
+		return nil, typed.Err
+	}
+	defer func() { _ = typed.Rows.Close() }()
+
+	for typed.Rows.Next() {
+		var atype string
+		if err := typed.Rows.Scan(&atype); err != nil {
+			return nil, err
+		}
+		out.AssetTypes = append(out.AssetTypes, atype)
+	}
+	return out, typed.Rows.Err()
 }

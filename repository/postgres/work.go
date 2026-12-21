@@ -20,6 +20,26 @@ import (
 const workLeaseUntil = `CASE WHEN @ttl::double precision > 0
           THEN timezone('utc', now()) + make_interval(secs => @ttl::double precision) END`
 
+// workClaimableText selects, in claim order, a kind's items that are queued
+// or whose lease ran out: the items not done, by idx_work_item_pending
+// (migration 049), which leaves the done items out.
+const workClaimableText = `SELECT id FROM public.work_item WHERE queue = @queue AND kind = @kind AND state < 2
+            AND (state = 0 OR lease_until <= timezone('utc', now()))
+          ORDER BY id`
+
+// workCountsText counts a queue's items by kind: the items not done by
+// idx_work_item_pending, and the done ones by idx_work_item_claim, whose
+// columns are all a count of them needs, so neither reads past the other.
+const workCountsText = `SELECT kind, SUM(queued)::bigint, SUM(leased)::bigint, SUM(done)::bigint FROM (
+          SELECT kind,
+            COUNT(*) FILTER (WHERE state = 0 OR lease_until <= timezone('utc', now())) AS queued,
+            COUNT(*) FILTER (WHERE state = 1 AND (lease_until IS NULL OR lease_until > timezone('utc', now()))) AS leased,
+            0 AS done
+          FROM public.work_item WHERE queue = @queue AND state < 2 GROUP BY kind
+          UNION ALL
+          SELECT kind, 0, 0, COUNT(*) FROM public.work_item WHERE queue = @queue AND state = 2 GROUP BY kind
+        ) c GROUP BY kind`
+
 // EnqueueWork implements repository.WorkQueue.
 func (r *PostgresRepository) EnqueueWork(ctx context.Context, queue, kind string, keys ...string) error {
 	keys, err := types.WorkKeys(queue, keys)
@@ -99,9 +119,7 @@ func (r *PostgresRepository) ClaimWork(ctx context.Context, queue, kind, owner s
 	var got []claimed
 	j := NewRowsJob(ctx, `UPDATE public.work_item w SET state = 1, owner = @owner,
           lease_until = `+workLeaseUntil+`, updated_at = timezone('utc', now())
-        FROM (SELECT id FROM public.work_item WHERE queue = @queue AND kind = @kind
-            AND (state = 0 OR (state = 1 AND lease_until <= timezone('utc', now())))
-          ORDER BY id LIMIT @n FOR UPDATE SKIP LOCKED) c
+        FROM (`+workClaimableText+` LIMIT @n FOR UPDATE SKIP LOCKED) c
         WHERE w.id = c.id
         RETURNING w.id, w.key`,
 		pgx.NamedArgs{"queue": queue, "kind": kind, "owner": owner, "n": n, "ttl": ttl.Seconds()},
@@ -191,13 +209,7 @@ func (r *PostgresRepository) ReleaseWork(ctx context.Context, queue, key, owner 
 // CountWorkByKind implements repository.WorkQueue.
 func (r *PostgresRepository) CountWorkByKind(ctx context.Context, queue string) (types.WorkByKind, error) {
 	out := types.WorkByKind{}
-	j := NewRowsJob(ctx, `SELECT kind,
-          COALESCE(SUM(CASE WHEN state = 0 OR (state = 1 AND lease_until <= timezone('utc', now()))
-            THEN 1 ELSE 0 END), 0),
-          COALESCE(SUM(CASE WHEN state = 1 AND (lease_until IS NULL OR lease_until > timezone('utc', now()))
-            THEN 1 ELSE 0 END), 0),
-          COALESCE(SUM(CASE WHEN state = 2 THEN 1 ELSE 0 END), 0)
-        FROM public.work_item WHERE queue = @queue GROUP BY kind`,
+	j := NewRowsJob(ctx, workCountsText,
 		pgx.NamedArgs{"queue": queue}, func(rows pgx.Rows) error {
 			for rows.Next() {
 				var kind string
