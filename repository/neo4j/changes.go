@@ -6,6 +6,7 @@ package neo4j
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
@@ -20,25 +21,30 @@ MERGE (g:GraphChange {id: 1})
 SET g.deletions = coalesce(g.deletions, 0) + CASE WHEN gone > 0 THEN 1 ELSE 0 END`
 
 // changedEntitiesQuery lists the entities changed at or after $since: their
-// nodes (which hold their assets), the relationships on them, and the tags
-// on them and on their relationships. Relationship times have no index, so
-// this reads every relationship.
-const changedEntitiesQuery = `CALL {
-  MATCH (n:Entity) WHERE n.updated_at >= $since RETURN n.entity_id AS id
-  UNION
-  MATCH (a:Entity)-[r]->(:Entity) WHERE r.updated_at >= $since RETURN a.entity_id AS id
-  UNION
-  MATCH (:Entity)-[r]->(b:Entity) WHERE r.updated_at >= $since RETURN b.entity_id AS id
-  UNION
-  MATCH (t:EntityTag) WHERE t.updated_at >= $since RETURN t.entity_id AS id
-  UNION
-  MATCH (t:EdgeTag) WHERE t.updated_at >= $since
-  MATCH (a:Entity)-[r]->(:Entity) WHERE elementId(r) = t.edge_id RETURN a.entity_id AS id
-  UNION
-  MATCH (t:EdgeTag) WHERE t.updated_at >= $since
-  MATCH (:Entity)-[r]->(b:Entity) WHERE elementId(r) = t.edge_id RETURN b.entity_id AS id
+// nodes (which hold their assets), the tags on them and on their
+// relationships, and both ends of each relationship of the given types.
+// Relationships are asked one type at a time, since Neo4j indexes a
+// relationship's updated_at only for one type (relationTimeIndexes in the
+// migrations): a type with no index reads only its own relationships.
+func changedEntitiesQuery(rtypes []string) string {
+	parts := []string{
+		`MATCH (n:Entity) WHERE n.updated_at >= $since RETURN n.entity_id AS id`,
+		`MATCH (t:EntityTag) WHERE t.updated_at >= $since RETURN t.entity_id AS id`,
+		`MATCH (t:EdgeTag) WHERE t.updated_at >= $since
+  MATCH (a:Entity)-[r]->(:Entity) WHERE elementId(r) = t.edge_id RETURN a.entity_id AS id`,
+		`MATCH (t:EdgeTag) WHERE t.updated_at >= $since
+  MATCH (:Entity)-[r]->(b:Entity) WHERE elementId(r) = t.edge_id RETURN b.entity_id AS id`,
+	}
+	for _, rtype := range rtypes {
+		if _, err := identifier(rtype); err != nil {
+			continue
+		}
+		parts = append(parts, `MATCH (a:Entity)-[r:`+rtype+`]->(b:Entity) WHERE r.updated_at >= $since
+  UNWIND [a.entity_id, b.entity_id] AS id RETURN id`)
+	}
+
+	return "CALL {\n  " + strings.Join(parts, "\n  UNION\n  ") + "\n}\nRETURN DISTINCT id"
 }
-RETURN DISTINCT id`
 
 // GraphChanges implements repository.ChangeReader. The store's times are
 // written by its clients' clocks, so Now is this client's.
@@ -62,7 +68,19 @@ func (neo *NeoRepository) GraphChanges(ctx context.Context, since time.Time) (*t
 		return out, nil
 	}
 
-	result, err = neo4jdb.ExecuteQuery(tctx, neo.DB, changedEntitiesQuery,
+	result, err = neo4jdb.ExecuteQuery(tctx, neo.DB, "CALL db.relationshipTypes() YIELD relationshipType RETURN relationshipType", nil,
+		neo4jdb.EagerResultTransformer, neo4jdb.ExecuteQueryWithDatabase(neo.dbname))
+	if err != nil {
+		return nil, err
+	}
+	var rtypes []string
+	for _, record := range result.Records {
+		if rtype, isnil, err := neo4jdb.GetRecordValue[string](record, "relationshipType"); err == nil && !isnil {
+			rtypes = append(rtypes, rtype)
+		}
+	}
+
+	result, err = neo4jdb.ExecuteQuery(tctx, neo.DB, changedEntitiesQuery(rtypes),
 		map[string]any{"since": timeToNeo4jTime(since)},
 		neo4jdb.EagerResultTransformer, neo4jdb.ExecuteQueryWithDatabase(neo.dbname))
 	if err != nil {

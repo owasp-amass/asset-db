@@ -12,8 +12,12 @@ import (
 )
 
 const (
-	tableStatsText = `SELECT relname::text, n_live_tup, seq_scan, seq_tup_read, coalesce(idx_scan, 0)
-FROM pg_stat_user_tables WHERE schemaname = 'public' ORDER BY seq_tup_read DESC, relname`
+	// the rows are the planner's estimate, kept with the table, when it is
+	// larger than the live count, which a restart sets back to 0
+	tableStatsText = `SELECT s.relname::text, greatest(c.reltuples::bigint, s.n_live_tup), s.seq_scan,
+s.seq_tup_read, coalesce(s.idx_scan, 0)
+FROM pg_stat_user_tables s JOIN pg_class c ON c.oid = s.relid
+WHERE s.schemaname = 'public' ORDER BY s.seq_tup_read DESC, s.relname`
 
 	indexStatsText = `SELECT relname::text, indexrelname::text, idx_scan, pg_relation_size(indexrelid)
 FROM pg_stat_user_indexes WHERE schemaname = 'public' ORDER BY idx_scan, pg_relation_size(indexrelid) DESC, indexrelname`

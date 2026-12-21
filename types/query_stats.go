@@ -22,7 +22,8 @@ type QueryStats struct {
 }
 
 // TableStats is how one table has been read: whole-table scans and the
-// rows they read, and index scans.
+// rows they read, and index scans. Rows is about how many the table holds:
+// the planner's estimate, or the live count when that is larger.
 type TableStats struct {
 	Name        string `json:"name"`
 	Rows        int64  `json:"rows"`

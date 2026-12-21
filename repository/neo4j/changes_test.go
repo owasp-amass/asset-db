@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
@@ -43,8 +44,13 @@ func TestNeo4jGraphChanges(t *testing.T) {
 	_, err = db.CreateEntityProperty(ctx, a, &oamgen.SimpleProperty{PropertyName: "note", PropertyValue: "changed"})
 	require.NoError(t, err)
 
+	_, err = db.CreateEdge(ctx, &dbt.Edge{Relation: &oamgen.SimpleRelation{Name: "node"},
+		FromEntity: b, ToEntity: c})
+	require.NoError(t, err)
+
 	changed, err := db.GraphChanges(ctx, start.Now)
 	require.NoError(t, err)
+	assert.Contains(t, changed.EntityIDs, b.ID, "an end of a new relationship")
 	assert.Contains(t, changed.EntityIDs, c.ID, "a new entity")
 	assert.Contains(t, changed.EntityIDs, a.ID, "an entity with a new tag")
 	assert.Equal(t, start.Deletions, changed.Deletions)
@@ -58,4 +64,14 @@ func TestNeo4jGraphChanges(t *testing.T) {
 	again, err := db.GraphChanges(ctx, time.Time{})
 	require.NoError(t, err)
 	assert.Equal(t, after.Deletions, again.Deletions, "a deletion that removed nothing")
+}
+
+// The schema indexes when each relationship of a model type was written, so
+// the change reader does not read every relationship.
+func TestNeo4jRelationTimeIndexes(t *testing.T) {
+	result, err := neo4jdb.ExecuteQuery(context.Background(), store.DB,
+		"SHOW INDEXES YIELD name WHERE name = 'rel_node_updated_at' RETURN name", nil,
+		neo4jdb.EagerResultTransformer, neo4jdb.ExecuteQueryWithDatabase(store.dbname))
+	require.NoError(t, err)
+	assert.Len(t, result.Records, 1)
 }

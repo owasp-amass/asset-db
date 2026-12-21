@@ -6,6 +6,7 @@ package postgres
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,4 +57,35 @@ func TestPostgresGraphChanges(t *testing.T) {
 	again, err := db.GraphChanges(ctx, time.Time{})
 	require.NoError(t, err)
 	assert.Equal(t, after.Deletions, again.Deletions, "a deletion that removed nothing")
+}
+
+// The change reader can read the graph tables' changes by their BRIN
+// indexes on updated_at (migration 048), not only by reading each table
+// whole: with whole-table reads turned off, the plan names the index.
+func TestPostgresGraphChangesUseBRIN(t *testing.T) {
+	db := valueFinderRepo(t)
+	ctx := context.Background()
+
+	conn, err := db.DB.Conn(ctx)
+	require.NoError(t, err)
+	defer func() { _ = conn.Close() }()
+	_, err = conn.ExecContext(ctx, "SET enable_seqscan = off")
+	require.NoError(t, err)
+	defer func() { _, _ = conn.ExecContext(ctx, "RESET enable_seqscan") }()
+
+	for _, table := range []string{"entity", "edge", "entity_tag", "edge_tag"} {
+		rows, err := conn.QueryContext(ctx, "EXPLAIN SELECT 1 FROM public."+table+
+			" WHERE updated_at >= localtimestamp - interval '1 minute'")
+		require.NoError(t, err)
+
+		var plan strings.Builder
+		for rows.Next() {
+			var line string
+			require.NoError(t, rows.Scan(&line))
+			plan.WriteString(line + "\n")
+		}
+		require.NoError(t, rows.Err())
+		_ = rows.Close()
+		assert.Contains(t, plan.String(), "idx_"+table+"_updated_at_brin", "the plan for %s", table)
+	}
 }

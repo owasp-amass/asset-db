@@ -27,6 +27,8 @@ func TestPostgresQueryStats(t *testing.T) {
 	tables := map[string]bool{}
 	for _, tb := range stats.Tables {
 		tables[tb.Name] = true
+		// a table never analysed has an estimate of -1; the count is not
+		require.GreaterOrEqual(t, tb.Rows, int64(0), "rows of %s", tb.Name)
 	}
 	for _, want := range []string{"entity", "edge", "entity_tag", "edge_tag", "fqdn"} {
 		require.True(t, tables[want], "no statistics for table %s", want)

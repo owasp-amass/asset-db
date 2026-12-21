@@ -79,6 +79,9 @@ func InitializeSchema(driver neo4jdb.DriverWithContext, dbname string) error {
 	if err := tagSources(driver, dbname); err != nil {
 		return err
 	}
+	if err := relationTimeIndexes(driver, dbname); err != nil {
+		return err
+	}
 	return entitiesContentIndexes(driver, dbname)
 }
 
