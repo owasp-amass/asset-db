@@ -147,11 +147,15 @@ func (r *PostgresRepository) findDomainRecordsByContent(ctx context.Context, fil
 			var c, u time.Time
 			var attrsJSON string
 			var a oamreg.DomainRecord
-			var puny, ext, whois, objectid pgtype.Text
+			var name, puny, ext, whois, objectid pgtype.Text
 
-			if err := rows.Scan(&eid, &rid, &c, &u, &a.Domain, &a.Name,
+			// a record whose name was not given has none stored (NULL)
+			if err := rows.Scan(&eid, &rid, &c, &u, &a.Domain, &name,
 				&puny, &ext, &whois, &objectid, &attrsJSON); err != nil {
 				continue
+			}
+			if name.Valid {
+				a.Name = name.String
 			}
 			if puny.Valid {
 				a.Punycode = puny.String

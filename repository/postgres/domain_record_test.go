@@ -206,6 +206,19 @@ func (suite *PostgresDomainRecordTestSuite) TestFindEntitiesByContentForDomainRe
 	})
 	assert.NoError(t, err, "Failed to find entities by content for the DomainRecord")
 	assert.Len(t, ents, 1, "Expected to find exactly one entity by content for the DomainRecord")
+
+	// a record stored with no name is found, its name empty
+	unnamed, err := suite.db.CreateAsset(ctx, &oamreg.DomainRecord{Domain: "unnamed-record.example",
+		Extension: "example"})
+	assert.NoError(t, err)
+	ents, err = suite.db.FindEntitiesByContent(ctx, oam.DomainRecord, time.Time{}, 0, dbt.ContentFilters{
+		"domain": "unnamed-record.example",
+	})
+	assert.NoError(t, err, "a DomainRecord with no name cannot be found")
+	if assert.Len(t, ents, 1) {
+		assert.Equal(t, unnamed.ID, ents[0].ID)
+		assert.Equal(t, "", ents[0].Asset.(*oamreg.DomainRecord).Name)
+	}
 }
 
 func (suite *PostgresDomainRecordTestSuite) TestFindEntitiesByTypeForDomainRecord() {

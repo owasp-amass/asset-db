@@ -52,12 +52,14 @@ var changedEntitiesText = func() string {
 }()
 
 // changedTypesText lists the asset types with an asset created or updated
-// at or after @since, by each asset table's updated_at index.
+// at or after @since, by each asset table's newest updated_at, which its
+// updated_at index gives in one read. Asked whether any row is that recent,
+// the planner may read the table from its start, all of it when none is.
 var changedTypesText = func() string {
 	var parts []string
 	for _, at := range oam.AssetList {
-		parts = append(parts, fmt.Sprintf(`SELECT '%s' WHERE EXISTS
-         (SELECT 1 FROM public.%s WHERE updated_at >= @since)`, at, normalizeType(string(at))))
+		parts = append(parts, fmt.Sprintf(`SELECT '%s' WHERE
+         (SELECT max(updated_at) FROM public.%s) >= @since`, at, normalizeType(string(at))))
 	}
 
 	return strings.Join(parts, "\nUNION ALL\n")

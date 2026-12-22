@@ -120,10 +120,16 @@ func (r *PostgresRepository) FindEntitiesByAttributeAfter(ctx context.Context, a
 func attributeQuery(table, key, value string, contains bool) (string, any) {
 	valueExpr := attributeExpr(table, key)
 	if !contains {
+		// A citext column compared as citext keeps its index: cast to text,
+		// it is read whole.
+		cond := fmt.Sprintf("(%s) = $2", valueExpr)
+		if col := promotedColumn(table, key); citextColumns[table][col] {
+			cond = fmt.Sprintf("a.%s = $2::citext", col)
+		}
 		return fmt.Sprintf(`SELECT e.entity_id FROM public.entity e
         JOIN public.entity_type_lu t ON t.id = e.etype_id AND t.name = $1
         JOIN public.%s a ON a.id = e.row_id
-        WHERE (%s) = $2`, table, valueExpr), value
+        WHERE %s`, table, cond), value
 	}
 
 	return fmt.Sprintf(`WITH m AS MATERIALIZED (SELECT a.id FROM public.%s a
@@ -144,6 +150,15 @@ func assetTable(atype oam.AssetType) string {
 	}
 
 	return ""
+}
+
+// citextColumns are the promoted columns stored as citext (compared without
+// regard to case), by table.
+var citextColumns = map[string]map[string]bool{
+	"fqdn":         {"fqdn": true},
+	"domainrecord": {"domain": true, "whois_server": true},
+	"autnumrecord": {"whois_server": true},
+	"ipnetrecord":  {"whois_server": true},
 }
 
 // attributeColumns maps the OAM fields the writer stores in dedicated
