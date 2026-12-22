@@ -8,7 +8,7 @@ require (
 	github.com/google/uuid v1.6.1-0.20241114170450-2d3c2a9cc518
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/neo4j/neo4j-go-driver/v5 v5.28.7
-	github.com/owasp-amass/open-asset-model v0.15.2-0.20261207044859-2a4df5878ea0
+	github.com/owasp-amass/open-asset-model v0.15.2-0.20261220190232-3238d3cf5eb7
 	github.com/rubenv/sql-migrate v1.8.1
 	github.com/stretchr/testify v1.12.2-0.20260924145934-87a7b9d57689
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
