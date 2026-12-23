@@ -2,47 +2,39 @@
 
 ## Postgres
 
-This project relies upon several Postgres features that require elevated privileges.
-If you plan to use a _superuser_ when running migrations and working with the database,
-you can skip this section.
+The schema uses three PostgreSQL extensions, `citext`, `pg_trgm` and
+`btree_gin`. Creating them needs elevated privileges, so either open the
+database once as a superuser, or prepare it as below and connect as an ordinary
+user, which is the better practice. The image this repository's `Dockerfile`
+builds is prepared this way already.
 
-It is best practice to _not_ use a superuser in most enterprise environments.
-For this reason, if you are configuring this in an environment
-where you do not possess these privileges,
-please work with your DBA to configure a new database in the following way:
+As a superuser, create the database and the user:
 
 ```sql
--- Create a new database to store assets and relations.
-CREATE DATABASE IF NOT EXISTS assetdb;
-
--- set the timezone to UTC
+CREATE DATABASE assetdb;
+-- times are stored in UTC
 ALTER DATABASE assetdb SET timezone TO 'UTC';
+CREATE USER your_username WITH PASSWORD 'your_password';
 ```
 
-Reconnect to the `assetdb` database with the privileged user and run the following:
+Reconnect to the `assetdb` database, still as a superuser, and run:
 
 ```sql
+CREATE EXTENSION IF NOT EXISTS citext    WITH SCHEMA public;
+CREATE EXTENSION IF NOT EXISTS pg_trgm   WITH SCHEMA public;
+CREATE EXTENSION IF NOT EXISTS btree_gin WITH SCHEMA public;
 
--- pg_trgm is required for to improve the performance of queries that use the LIKE operator.
--- If you already have pg_trgm installed (extensions are global), you can skip this step
--- If you don't know, you can run the following query to check:
--- SELECT * FROM pg_extension where extname = 'pg_trgm';
+-- from PostgreSQL 15 on, only superusers may use the public schema by default
+GRANT USAGE, CREATE ON SCHEMA public TO your_username;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO your_username;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO your_username;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO your_username;
+```
 
--- Install the pg_trgm extension on assetdb
-CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public;
+Then open it with `assetdb.New("postgres", dsn)`, which creates the tables:
 
--- Create a user
-CREATE USER your_username WITH PASSWORD 'your_password';
-
--- on Postgres 15, the public schema is not available except to superusers.
-GRANT USAGE ON schema public to your_username;
-
--- Grant create permissions to your user on the public schema.
-GRANT CREATE ON schema public to your_username;
-
--- Grant table modification permissions to your user on the public schema.
-GRANT ALL ON ALL TABLES IN SCHEMA public to your_username;
-
+```text
+postgres://your_username:your_password@localhost:5432/assetdb
 ```
 
 If you would like to keep the schema modifications separate from the collection user,
