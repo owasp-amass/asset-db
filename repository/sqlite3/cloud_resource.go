@@ -17,57 +17,57 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// Params: :unique_id, :bucket_name, :provider, :service, :bucket_exists, :is_public
+// Params: :unique_id, :name, :provider, :service, :resource_exists, :is_public
 //
-// bucket_exists and is_public take the latest observation; provider and
+// resource_exists and is_public take the latest observation; provider and
 // service keep a known value when a sighting leaves them out.
-const upsertStorageBucketText = `
-INSERT INTO storagebucket(unique_id, bucket_name, provider, service, bucket_exists, is_public)
-VALUES (:unique_id, :bucket_name, :provider, :service, :bucket_exists, :is_public)
+const upsertCloudResourceText = `
+INSERT INTO cloudresource(unique_id, name, provider, service, resource_exists, is_public)
+VALUES (:unique_id, :name, :provider, :service, :resource_exists, :is_public)
 ON CONFLICT(unique_id) DO UPDATE SET
-    bucket_name   = excluded.bucket_name,
-    provider      = COALESCE(excluded.provider, storagebucket.provider),
-    service       = COALESCE(excluded.service,  storagebucket.service),
-    bucket_exists = excluded.bucket_exists,
-    is_public     = excluded.is_public,
-    updated_at    = CURRENT_TIMESTAMP`
+    name            = excluded.name,
+    provider        = COALESCE(excluded.provider, cloudresource.provider),
+    service         = COALESCE(excluded.service,  cloudresource.service),
+    resource_exists = excluded.resource_exists,
+    is_public       = excluded.is_public,
+    updated_at      = CURRENT_TIMESTAMP`
 
 // Param: :unique_id
-const selectEntityIDByStorageBucketText = `
+const selectEntityIDByCloudResourceText = `
 SELECT entity_id FROM entity
-WHERE etype_id = (SELECT id FROM entity_type_lu WHERE name = 'storagebucket' LIMIT 1)
+WHERE etype_id = (SELECT id FROM entity_type_lu WHERE name = 'cloudresource' LIMIT 1)
   AND natural_key = :unique_id
 LIMIT 1`
 
 // Param: :row_id
-const selectStorageBucketByIDText = `
-SELECT id, created_at, updated_at, unique_id, bucket_name, provider, service, bucket_exists, is_public
-FROM storagebucket
+const selectCloudResourceByIDText = `
+SELECT id, created_at, updated_at, unique_id, name, provider, service, resource_exists, is_public
+FROM cloudresource
 WHERE id = :row_id
 LIMIT 1`
 
-func (r *SqliteRepository) upsertStorageBucket(ctx context.Context, a *oamplat.StorageBucket) (int64, error) {
+func (r *SqliteRepository) upsertCloudResource(ctx context.Context, a *oamplat.CloudResource) (int64, error) {
 	if a == nil {
-		return 0, errors.New("invalid storage bucket provided")
+		return 0, errors.New("invalid cloud resource provided")
 	}
 	if a.ID == "" {
-		return 0, fmt.Errorf("the storage bucket does not have a unique identifier")
+		return 0, fmt.Errorf("the cloud resource does not have a unique identifier")
 	}
 	if a.Name == "" {
-		return 0, fmt.Errorf("the storage bucket %s does not have a name", a.ID)
+		return 0, fmt.Errorf("the cloud resource %s does not have a name", a.ID)
 	}
 
 	done := make(chan error, 1)
 	r.ww.Submit(&writeJob{
 		Ctx:     ctx,
-		Name:    "asset.storagebucket.upsert",
-		SQLText: upsertStorageBucketText,
+		Name:    "asset.cloudresource.upsert",
+		SQLText: upsertCloudResourceText,
 		Args: []any{
 			sql.Named("unique_id", a.ID),
-			sql.Named("bucket_name", a.Name),
+			sql.Named("name", a.Name),
 			sql.Named("provider", emptyToNil(a.Provider)),
 			sql.Named("service", emptyToNil(a.Service)),
-			sql.Named("bucket_exists", a.Exists),
+			sql.Named("resource_exists", a.Exists),
 			sql.Named("is_public", a.Public),
 		},
 		Result: done,
@@ -79,8 +79,8 @@ func (r *SqliteRepository) upsertStorageBucket(ctx context.Context, a *oamplat.S
 	ch := make(chan *rowReadResult, 1)
 	r.rpool.Submit(&rowReadJob{
 		Ctx:     ctx,
-		Name:    "asset.storagebucket.entity_id_by_unique_id",
-		SQLText: selectEntityIDByStorageBucketText,
+		Name:    "asset.cloudresource.entity_id_by_unique_id",
+		SQLText: selectEntityIDByCloudResourceText,
 		Args:    []any{sql.Named("unique_id", a.ID)},
 		Result:  ch,
 	})
@@ -97,12 +97,12 @@ func (r *SqliteRepository) upsertStorageBucket(ctx context.Context, a *oamplat.S
 	return id, nil
 }
 
-func (r *SqliteRepository) fetchStorageBucketByRowID(ctx context.Context, eid, rowID int64) (*types.Entity, error) {
+func (r *SqliteRepository) fetchCloudResourceByRowID(ctx context.Context, eid, rowID int64) (*types.Entity, error) {
 	ch := make(chan *rowReadResult, 1)
 	r.rpool.Submit(&rowReadJob{
 		Ctx:     ctx,
-		Name:    "asset.storagebucket.by_id",
-		SQLText: selectStorageBucketByIDText,
+		Name:    "asset.cloudresource.by_id",
+		SQLText: selectCloudResourceByIDText,
 		Args:    []any{sql.Named("row_id", rowID)},
 		Result:  ch,
 	})
@@ -115,17 +115,17 @@ func (r *SqliteRepository) fetchStorageBucketByRowID(ctx context.Context, eid, r
 	var row_id int64
 	var c, u string
 	var provider, service sql.NullString
-	var a oamplat.StorageBucket
+	var a oamplat.CloudResource
 	if err := result.Row.Scan(&row_id, &c, &u, &a.ID, &a.Name,
 		&provider, &service, &a.Exists, &a.Public); err != nil {
 		return nil, err
 	}
 
 	if row_id == 0 {
-		return nil, fmt.Errorf("no storage bucket record found with row ID %d", rowID)
+		return nil, fmt.Errorf("no cloud resource record found with row ID %d", rowID)
 	}
 	if a.ID == "" {
-		return nil, fmt.Errorf("storage bucket record with row ID %d is missing its unique ID", rowID)
+		return nil, fmt.Errorf("cloud resource record with row ID %d is missing its unique ID", rowID)
 	}
 	a.Provider = provider.String
 	a.Service = service.String

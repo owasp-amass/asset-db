@@ -39,7 +39,6 @@ FROM public.streetaddress_updated_since(@since::timestamp, @limit::integer) AS a
 
 type streetAddressAttributes struct {
 	POBox string `json:"po_box,omitempty"`
-	GLN   int    `json:"gln,omitempty"`
 }
 
 func (r *PostgresRepository) upsertStreetAddress(ctx context.Context, a *contact.StreetAddress) (int64, error) {
@@ -286,7 +285,6 @@ func (r *PostgresRepository) buildStreetAddressEntity(eid, rid int64, createdAt,
 		return nil, err
 	}
 	a.POBox = attrs.POBox
-	a.GLN = attrs.GLN
 
 	return &dbt.Entity{
 		ID:        strconv.FormatInt(eid, 10),

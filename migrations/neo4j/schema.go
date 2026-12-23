@@ -79,6 +79,9 @@ func InitializeSchema(driver neo4jdb.DriverWithContext, dbname string) error {
 	if err := tagSources(driver, dbname); err != nil {
 		return err
 	}
+	if err := renameModel(driver, dbname); err != nil {
+		return err
+	}
 	if err := relationTimeIndexes(driver, dbname); err != nil {
 		return err
 	}
@@ -175,26 +178,7 @@ func entitiesContentIndexes(driver neo4jdb.DriverWithContext, dbname string) err
 		return err
 	}
 
-	// Location was renamed StreetAddress: relabel the nodes stored under the
-	// old name, replace its constraint, and give the plain address relations
-	// their one label, STREET_ADDRESS (they were LOCATION and, from a Person,
-	// ADDRESS). Each statement is idempotent.
-	err = executeQuery(driver, dbname, "DROP CONSTRAINT constraint_location_content_name IF EXISTS")
-	if err != nil {
-		return err
-	}
-
-	err = executeQuery(driver, dbname, "MATCH (n:Location) SET n:StreetAddress, n.etype = 'StreetAddress' REMOVE n:Location")
-	if err != nil {
-		return err
-	}
-
 	err = executeQuery(driver, dbname, "CREATE CONSTRAINT constraint_streetaddress_content_name IF NOT EXISTS FOR (n:StreetAddress) REQUIRE n.address IS UNIQUE")
-	if err != nil {
-		return err
-	}
-
-	err = executeQuery(driver, dbname, "MATCH (a)-[r:LOCATION|ADDRESS]->(b:StreetAddress) CREATE (a)-[n:STREET_ADDRESS]->(b) SET n = properties(r) DELETE r")
 	if err != nil {
 		return err
 	}
@@ -259,7 +243,7 @@ func entitiesContentIndexes(driver neo4jdb.DriverWithContext, dbname string) err
 		return err
 	}
 
-	err = executeQuery(driver, dbname, "CREATE CONSTRAINT constraint_storagebucket_content_id IF NOT EXISTS FOR (n:StorageBucket) REQUIRE n.unique_id IS UNIQUE")
+	err = executeQuery(driver, dbname, "CREATE CONSTRAINT constraint_cloudresource_content_id IF NOT EXISTS FOR (n:CloudResource) REQUIRE n.unique_id IS UNIQUE")
 	if err != nil {
 		return err
 	}

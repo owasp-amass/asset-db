@@ -421,15 +421,15 @@ var contentRegistry = map[string]regEntry{
 			"service_type": "a.service_type",
 		},
 	},
-	"storagebucket": {
-		keys: []string{"unique_id", "bucket_name", "provider", "service", "exists", "public"},
+	"cloudresource": {
+		keys: []string{"unique_id", "name", "provider", "service", "exists", "public"},
 		colMap: map[string]string{
-			"unique_id":   "a.unique_id",
-			"bucket_name": "a.bucket_name",
-			"provider":    "a.provider",
-			"service":     "a.service",
-			"exists":      "a.bucket_exists",
-			"public":      "a.is_public",
+			"unique_id": "a.unique_id",
+			"name":      "a.name",
+			"provider":  "a.provider",
+			"service":   "a.service",
+			"exists":    "a.resource_exists",
+			"public":    "a.is_public",
 		},
 	},
 	"streetaddress": {

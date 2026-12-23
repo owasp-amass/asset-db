@@ -97,8 +97,7 @@ func performWalk(db repository.Repository, triples []*Triple, idx int, links []*
 			// filter based on the entity asset and the triple subject
 			if (t.Subject.Since.IsZero() || !ent.LastSeen.Before(t.Subject.Since)) &&
 				(t.Subject.Type == "*" || t.Subject.Type == ent.Asset.AssetType()) &&
-				(t.Subject.Key == "*" || valueMatch(ent.Asset.Key(), t.Subject.Key,
-					t.Subject.Regexp)) && allAttrsMatch(ent.Asset, t.Subject.Attributes) {
+				keyMatch(ent.Asset, t.Subject) && allAttrsMatch(ent.Asset, t.Subject.Attributes) {
 
 				if subjectProps, ok := entityPropsMatch(db, ent, t.Subject.Properties); ok {
 					if entRels, err := predAndObject(db, ent, t); err == nil && len(entRels) > 0 {
@@ -187,8 +186,7 @@ func predAndObject(db repository.Repository, ent *dbt.Entity, triple *Triple) ([
 						// perform filtering based on the object in the triple and the entity asset
 						if (t.Object.Since.IsZero() || !obj.LastSeen.Before(t.Object.Since)) &&
 							(t.Object.Type == "*" || t.Object.Type == obj.Asset.AssetType()) &&
-							(t.Object.Key == "*" || valueMatch(obj.Asset.Key(), t.Object.Key,
-								t.Object.Regexp)) && allAttrsMatch(obj.Asset, t.Object.Attributes) {
+							keyMatch(obj.Asset, t.Object) && allAttrsMatch(obj.Asset, t.Object.Attributes) {
 
 							if objectProps, ok := entityPropsMatch(db, obj, t.Object.Properties); ok {
 								link = &Link{
@@ -241,9 +239,21 @@ func findFirstSubject(db repository.Repository, subject *Node) (*dbt.Entity, err
 		return nil, fmt.Errorf("failed to convert subject to asset: %v", err)
 	}
 
-	ents, err := db.FindEntitiesByContent(context.Background(), subject.Type, subject.Since, 1, filter)
+	// the certificates of several issuers can share the serial number the
+	// filter selects by, so the one the key names is chosen among them
+	limit := 1
+	if strings.EqualFold(string(subject.Type), string(oam.TLSCertificate)) {
+		limit = 0
+	}
+
+	ents, err := db.FindEntitiesByContent(context.Background(), subject.Type, subject.Since, limit, filter)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find the subject in the database: %v", err)
+	}
+	for _, ent := range ents {
+		if keyMatch(ent.Asset, subject) {
+			return ent, nil
+		}
 	}
 	return ents[0], nil
 }
@@ -304,12 +314,13 @@ func subjectToAsset(subject *Node) (dbt.ContentFilters, error) {
 		filter["name"] = subject.Key
 	case strings.EqualFold(subtype, string(oam.Service)):
 		filter["unique_id"] = subject.Key
-	case strings.EqualFold(subtype, string(oam.StorageBucket)):
+	case strings.EqualFold(subtype, string(oam.CloudResource)):
 		filter["unique_id"] = subject.Key
 	case strings.EqualFold(subtype, string(oam.StreetAddress)):
 		filter["address"] = subject.Key
 	case strings.EqualFold(subtype, string(oam.TLSCertificate)):
-		filter["serial_number"] = subject.Key
+		// the key starts with the serial number (TLSCertificate.Key)
+		filter["serial_number"], _, _ = strings.Cut(subject.Key, "|")
 	case strings.EqualFold(subtype, string(oam.URL)):
 		filter["url"] = subject.Key
 	default:

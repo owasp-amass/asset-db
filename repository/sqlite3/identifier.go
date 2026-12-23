@@ -65,7 +65,7 @@ func (r *SqliteRepository) upsertIdentifier(ctx context.Context, a *oamgen.Ident
 
 	attrs := identifierAttributes{
 		Status:         a.Status,
-		CreatedDate:    a.CreationDate,
+		CreatedDate:    a.CreatedDate,
 		UpdatedDate:    a.UpdatedDate,
 		ExpirationDate: a.ExpirationDate,
 	}
@@ -166,7 +166,7 @@ func (r *SqliteRepository) fetchIdentifierByRowID(ctx context.Context, eid, rowI
 		return nil, err
 	}
 	a.Status = attrs.Status
-	a.CreationDate = attrs.CreatedDate
+	a.CreatedDate = attrs.CreatedDate
 	a.UpdatedDate = attrs.UpdatedDate
 	a.ExpirationDate = attrs.ExpirationDate
 

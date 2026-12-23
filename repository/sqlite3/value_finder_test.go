@@ -112,7 +112,7 @@ func TestFindEntitiesByAttribute(t *testing.T) {
 	ents, _, err = db.FindEntitiesByAttribute(ctx, oam.TLSCertificate, "authority_key_id", "ca:02", false, time.Time{}, 10)
 	require.NoError(t, err)
 	require.Len(t, ents, 1)
-	assert.Equal(t, "03", ents[0].Asset.Key())
+	assert.Equal(t, "www.example.com", ents[0].Asset.(*oamcert.TLSCertificate).SubjectCommonName)
 
 	_, _, err = db.FindEntitiesByAttribute(ctx, oam.TLSCertificate, "subject_key_id') OR 1=1 --", "x", false, time.Time{},
 		10)

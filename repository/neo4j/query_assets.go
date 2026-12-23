@@ -101,8 +101,8 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["unique_id"] = v.UniqueID
 		m["id"] = v.ID
 		m["id_type"] = v.Type
-		m["creation_date"] = v.CreationDate
-		m["update_date"] = v.UpdatedDate
+		m["created_date"] = v.CreatedDate
+		m["updated_date"] = v.UpdatedDate
 		m["expiration_date"] = v.ExpirationDate
 		m["status"] = v.Status
 	case *oamnet.IPAddress:
@@ -137,7 +137,6 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["province"] = v.Province
 		m["country"] = v.Country
 		m["postal_code"] = v.PostalCode
-		m["gln"] = int64(v.GLN)
 	case *oamnet.Netblock:
 		m["cidr"] = v.CIDR.String()
 		m["type"] = v.Type
@@ -192,13 +191,13 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 			}
 			m["attributes"] = string(attrs)
 		}
-	case *platform.StorageBucket:
+	case *platform.CloudResource:
 		m["unique_id"] = v.ID
-		m["bucket_name"] = v.Name
+		m["name"] = v.Name
 		m["provider"] = v.Provider
 		m["service"] = v.Service
-		m["bucket_exists"] = v.Exists
-		m["is_public"] = v.Public
+		m["exists"] = v.Exists
+		m["public"] = v.Public
 	case *oamcert.TLSCertificate:
 		m["version"] = v.Version
 		m["serial_number"] = v.SerialNumber
@@ -269,14 +268,19 @@ func defaultContentFilter(asset oam.Asset) (types.ContentFilters, error) {
 	case *people.Person:
 		filter["unique_id"] = v.ID
 	case *contact.Phone:
-		filter["raw"] = v.Raw
+		// a phone is its number, however it was written (Phone.Key)
+		if v.E164 != "" {
+			filter["e164"] = v.E164
+		} else {
+			filter["raw"] = v.Raw
+		}
 	case *platform.Product:
 		filter["unique_id"] = v.ID
 	case *platform.ProductRelease:
 		filter["name"] = v.Name
 	case *platform.Service:
 		filter["unique_id"] = v.ID
-	case *platform.StorageBucket:
+	case *platform.CloudResource:
 		filter["unique_id"] = v.ID
 	case *oamcert.TLSCertificate:
 		// a serial number is unique per issuer only (RFC 5280)

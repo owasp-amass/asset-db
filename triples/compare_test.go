@@ -167,3 +167,20 @@ func TestAttrMatch(t *testing.T) {
 	assert.True(t, attrMatch(bdr, "header.rr_type", &AttrValue{Value: "1"}), "Expected true when int values match")
 	assert.False(t, attrMatch(bdr, "header.rr_type", &AttrValue{Value: "2"}), "Expected false when int values do not match")
 }
+
+// A certificate is named by its key, or by its serial number alone.
+func TestKeyMatchCertificate(t *testing.T) {
+	cert := &oamcert.TLSCertificate{SerialNumber: "01", IssuerCommonName: "Acme Issuing CA"}
+	for key, want := range map[string]bool{"*": true, "01": true, cert.Key(): true, "02": false,
+		"01|other issuing ca||": false} {
+		if got := keyMatch(cert, &Node{Key: key}); got != want {
+			t.Errorf("keyMatch(%q) = %v, want %v", key, got, want)
+		}
+	}
+	if !keyMatch(cert, &Node{Key: "^0", Regexp: regexp.MustCompile("^0")}) {
+		t.Error("a pattern does not match the serial number")
+	}
+	if keyMatch(&oamdns.FQDN{Name: "example.com"}, &Node{Key: "01"}) {
+		t.Error("a name matches a certificate's serial number")
+	}
+}

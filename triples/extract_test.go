@@ -16,6 +16,7 @@ import (
 	"github.com/owasp-amass/asset-db/repository/sqlite3"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
+	oamcert "github.com/owasp-amass/open-asset-model/certificate"
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
 	oamnet "github.com/owasp-amass/open-asset-model/network"
@@ -405,4 +406,42 @@ func teardownTempSQLite(repo *sqlite3.SqliteRepository, dir string) {
 		_ = repo.Close()
 	}
 	_ = os.RemoveAll(dir)
+}
+
+// Two issuers can give certificates the same serial number: a triple that
+// names one by its key starts at that one.
+func TestExtractFromCertificateByKey(t *testing.T) {
+	db, dir, err := setupTempSQLite()
+	assert.NoError(t, err, "Failed to create the sqlite database")
+	defer teardownTempSQLite(db, dir)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+
+	keys := map[string]string{}
+	for _, issuer := range []string{"Acme Issuing CA", "Other Issuing CA"} {
+		cert := &oamcert.TLSCertificate{Version: "3", SerialNumber: "01", SubjectCommonName: "www.example.com",
+			IssuerCommonName: issuer, NotBefore: "2026-01-01T00:00:00Z", NotAfter: "2027-01-01T00:00:00Z"}
+		from, err := db.CreateAsset(ctx, cert)
+		assert.NoError(t, err, "Failed to create the certificate of %s", issuer)
+		to, err := db.CreateAsset(ctx, &oamdns.FQDN{Name: "www.example.com"})
+		assert.NoError(t, err, "Failed to create the FQDN")
+		_, err = db.CreateEdge(ctx, &dbt.Edge{Relation: oamgen.SimpleRelation{Name: "common_name"},
+			FromEntity: from, ToEntity: to})
+		assert.NoError(t, err, "Failed to create the edge")
+		keys[cert.Key()] = from.ID
+	}
+	assert.Len(t, keys, 2, "each certificate has its own key")
+
+	for key, id := range keys {
+		results, err := Extract(db, []*Triple{{
+			Subject:   &Node{Key: key, Type: oam.TLSCertificate},
+			Predicate: &Predicate{Label: "common_name", Type: "*"},
+			Object:    &Node{Key: "*", Type: oam.FQDN},
+			Direction: DirectionOutgoing,
+		}})
+		if assert.NoError(t, err, key) {
+			assert.Equal(t, id, results.Node.ID, "the walk starts at the certificate %s names", key)
+		}
+	}
 }

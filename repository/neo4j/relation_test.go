@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	oamcert "github.com/owasp-amass/open-asset-model/certificate"
+	oamcon "github.com/owasp-amass/open-asset-model/contact"
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
 	"github.com/stretchr/testify/assert"
@@ -41,4 +42,15 @@ func TestCertificateContentFilter(t *testing.T) {
 	assert.Equal(t, "printer.example.edu", filter["issuer_common_name"], "the issuer is part of the identity")
 	assert.Equal(t, "ab", filter["subject_key_id"], "the key identifier is part of the identity")
 	assert.Contains(t, filter, "authority_key_id", "the issuer's key identifier is part of the identity, empty or not")
+}
+
+func TestPhoneContentFilter(t *testing.T) {
+	filter, err := defaultContentFilter(&oamcon.Phone{Raw: "+13155550100 Ext. 12", E164: "+13155550100"})
+	assert.NoError(t, err, "a phone has a content filter")
+	assert.Equal(t, "+13155550100", filter["e164"], "a phone is its number")
+	assert.NotContains(t, filter, "raw", "however it was written")
+
+	filter, err = defaultContentFilter(&oamcon.Phone{Raw: "0100"})
+	assert.NoError(t, err, "a phone with no known number has a content filter")
+	assert.Equal(t, "0100", filter["raw"], "the written form stands in")
 }

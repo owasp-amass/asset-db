@@ -61,7 +61,7 @@ func (suite *PostgresIdentifierTestSuite) TestCreateAssetForIdentifier() {
 		UniqueID:       unique_id,
 		ID:             idvalue,
 		Type:           idtype,
-		CreationDate:   created,
+		CreatedDate:    created,
 		UpdatedDate:    updated,
 		ExpirationDate: expiration,
 		Status:         status,
@@ -90,7 +90,7 @@ func (suite *PostgresIdentifierTestSuite) TestCreateAssetForIdentifier() {
 	assert.Equal(t, idasset2.UniqueID, unique_id, "Identifier found by ID does not have a matching UniqueID")
 	assert.Equal(t, idasset2.ID, idvalue, "Identifier found by Entity ID does not have a matching ID value")
 	assert.Equal(t, idasset2.Type, idtype, "Identifier found by Entity ID does not have a matching Type")
-	assert.Equal(t, idasset2.CreationDate, created, "Identifier found by ID does not have a matching CreationDate")
+	assert.Equal(t, idasset2.CreatedDate, created, "Identifier found by ID does not have a matching CreatedDate")
 	assert.Equal(t, idasset2.UpdatedDate, updated, "Identifier found by ID does not have a matching UpdatedDate")
 	assert.Equal(t, idasset2.ExpirationDate, expiration, "Identifier found by ID does not have a matching ExpirationDate")
 	assert.Equal(t, idasset2.Status, status, "Identifier found by ID does not have a matching Status")
@@ -120,7 +120,7 @@ func (suite *PostgresIdentifierTestSuite) TestFindEntitiesByContentForIdentifier
 		UniqueID:       unique_id,
 		ID:             idvalue,
 		Type:           idtype,
-		CreationDate:   created,
+		CreatedDate:    created,
 		UpdatedDate:    updated,
 		ExpirationDate: expiration,
 		Status:         status,
@@ -148,7 +148,7 @@ func (suite *PostgresIdentifierTestSuite) TestFindEntitiesByContentForIdentifier
 	assert.Equal(t, idasset2.UniqueID, unique_id, "Identifier found by Entity ID does not have a matching UniqueID")
 	assert.Equal(t, idasset2.ID, idvalue, "Identifier found by Entity ID does not have a matching ID value")
 	assert.Equal(t, idasset2.Type, idtype, "Identifier found by Entity ID does not have a matching Type")
-	assert.Equal(t, idasset2.CreationDate, created, "Identifier found by Entity ID does not have a matching CreationDate")
+	assert.Equal(t, idasset2.CreatedDate, created, "Identifier found by Entity ID does not have a matching CreatedDate")
 	assert.Equal(t, idasset2.UpdatedDate, updated, "Identifier found by Entity ID does not have a matching UpdatedDate")
 	assert.Equal(t, idasset2.ExpirationDate, expiration, "Identifier found by Entity ID does not have a matching ExpirationDate")
 	assert.Equal(t, idasset2.Status, status, "Identifier found by Entity ID does not have a matching Status")

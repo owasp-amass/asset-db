@@ -114,13 +114,13 @@ func nodeToService(node neo4jdb.Node) (*platform.Service, error) {
 	}, nil
 }
 
-func nodeToStorageBucket(node neo4jdb.Node) (*platform.StorageBucket, error) {
+func nodeToCloudResource(node neo4jdb.Node) (*platform.CloudResource, error) {
 	ident, err := neo4jdb.GetProperty[string](node, "unique_id")
 	if err != nil {
 		return nil, err
 	}
 
-	name, err := neo4jdb.GetProperty[string](node, "bucket_name")
+	name, err := neo4jdb.GetProperty[string](node, "name")
 	if err != nil {
 		return nil, err
 	}
@@ -135,17 +135,17 @@ func nodeToStorageBucket(node neo4jdb.Node) (*platform.StorageBucket, error) {
 		return nil, err
 	}
 
-	exists, err := neo4jdb.GetProperty[bool](node, "bucket_exists")
+	exists, err := neo4jdb.GetProperty[bool](node, "exists")
 	if err != nil {
 		return nil, err
 	}
 
-	public, err := neo4jdb.GetProperty[bool](node, "is_public")
+	public, err := neo4jdb.GetProperty[bool](node, "public")
 	if err != nil {
 		return nil, err
 	}
 
-	return &platform.StorageBucket{
+	return &platform.CloudResource{
 		ID:       ident,
 		Name:     name,
 		Provider: provider,

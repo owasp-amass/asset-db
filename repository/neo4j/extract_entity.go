@@ -85,8 +85,8 @@ func nodeToEntity(node neo4jdb.Node) (*types.Entity, error) {
 		asset, err = nodeToProductRelease(node)
 	case oam.Service:
 		asset, err = nodeToService(node)
-	case oam.StorageBucket:
-		asset, err = nodeToStorageBucket(node)
+	case oam.CloudResource:
+		asset, err = nodeToCloudResource(node)
 	case oam.TLSCertificate:
 		asset, err = nodeToTLSCertificate(node)
 	case oam.URL:
@@ -279,12 +279,12 @@ func nodeToIdentifier(node neo4jdb.Node) (*general.Identifier, error) {
 		return nil, err
 	}
 
-	cd, err := neo4jdb.GetProperty[string](node, "creation_date")
+	cd, err := neo4jdb.GetProperty[string](node, "created_date")
 	if err != nil {
 		return nil, err
 	}
 
-	ud, err := neo4jdb.GetProperty[string](node, "update_date")
+	ud, err := neo4jdb.GetProperty[string](node, "updated_date")
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +303,7 @@ func nodeToIdentifier(node neo4jdb.Node) (*general.Identifier, error) {
 		UniqueID:       uid,
 		ID:             eid,
 		Type:           idtype,
-		CreationDate:   cd,
+		CreatedDate:    cd,
 		UpdatedDate:    ud,
 		ExpirationDate: ed,
 		Status:         status,
@@ -366,12 +366,6 @@ func nodeToStreetAddress(node neo4jdb.Node) (*contact.StreetAddress, error) {
 		return nil, err
 	}
 
-	num, err := neo4jdb.GetProperty[int64](node, "gln")
-	if err != nil {
-		return nil, err
-	}
-	gln := int(num)
-
 	return &contact.StreetAddress{
 		Address:        addr,
 		Building:       building,
@@ -384,7 +378,6 @@ func nodeToStreetAddress(node neo4jdb.Node) (*contact.StreetAddress, error) {
 		Province:       province,
 		Country:        country,
 		PostalCode:     postal,
-		GLN:            gln,
 	}, nil
 }
 

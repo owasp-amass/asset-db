@@ -38,8 +38,8 @@ FROM public.identifier_updated_since(@since::timestamp, @limit::integer) AS a;`
 
 type identifierAttributes struct {
 	Status         string `json:"status,omitempty"`
-	CreatedDate    string `json:"creation_date,omitempty"`
-	UpdatedDate    string `json:"update_date,omitempty"`
+	CreatedDate    string `json:"created_date,omitempty"`
+	UpdatedDate    string `json:"updated_date,omitempty"`
 	ExpirationDate string `json:"expiration_date,omitempty"`
 }
 
@@ -211,7 +211,7 @@ func (r *PostgresRepository) buildIdentifierEntity(eid, rid int64, createdAt, up
 		return nil, err
 	}
 	a.Status = attrs.Status
-	a.CreationDate = attrs.CreatedDate
+	a.CreatedDate = attrs.CreatedDate
 	a.UpdatedDate = attrs.UpdatedDate
 	a.ExpirationDate = attrs.ExpirationDate
 

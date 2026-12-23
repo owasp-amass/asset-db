@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	oam "github.com/owasp-amass/open-asset-model"
+	oamcert "github.com/owasp-amass/open-asset-model/certificate"
 )
 
 func (n *Node) IsWildcard() bool {
@@ -26,6 +27,16 @@ func isRegexp(s string) (string, bool) {
 		return s[2 : len(s)-2], true
 	}
 	return s, false
+}
+
+// keyMatch reports whether a triple's node names the asset: by its key, or a
+// certificate by its serial number alone, which several issuers may use.
+func keyMatch(a oam.Asset, n *Node) bool {
+	if n.Key == "*" || valueMatch(a.Key(), n.Key, n.Regexp) {
+		return true
+	}
+	cert, ok := a.(*oamcert.TLSCertificate)
+	return ok && valueMatch(cert.SerialNumber, n.Key, n.Regexp)
 }
 
 func valueMatch(a, b string, re *regexp.Regexp) bool {

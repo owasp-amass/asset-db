@@ -52,7 +52,6 @@ LIMIT 1`
 
 type streetAddressAttributes struct {
 	POBox string `json:"po_box,omitempty"`
-	GLN   int    `json:"gln,omitempty"`
 }
 
 func (r *SqliteRepository) upsertStreetAddress(ctx context.Context, a *contact.StreetAddress) (int64, error) {
@@ -68,7 +67,6 @@ func (r *SqliteRepository) upsertStreetAddress(ctx context.Context, a *contact.S
 
 	attrs := streetAddressAttributes{
 		POBox: a.POBox,
-		GLN:   a.GLN,
 	}
 	attrsJSON, err := json.Marshal(attrs)
 	if err != nil {
@@ -172,7 +170,6 @@ func (r *SqliteRepository) fetchStreetAddressByRowID(ctx context.Context, eid, r
 		return nil, err
 	}
 	a.POBox = attrs.POBox
-	a.GLN = attrs.GLN
 
 	return e, nil
 }

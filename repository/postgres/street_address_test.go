@@ -62,7 +62,6 @@ func (suite *PostgresStreetAddressTestSuite) TestCreateAssetForStreetAddress() {
 	province := "CA"
 	country := "US"
 	postalCode := "91911"
-	gln := 00012345600012
 
 	loc, err := suite.db.CreateAsset(ctx, &oamcon.StreetAddress{
 		Address:        address,
@@ -76,7 +75,6 @@ func (suite *PostgresStreetAddressTestSuite) TestCreateAssetForStreetAddress() {
 		Province:       province,
 		Country:        country,
 		PostalCode:     postalCode,
-		GLN:            gln,
 	})
 	assert.NoError(t, err, "Failed to create asset for the StreetAddress")
 	assert.NotNil(t, loc, "Entity for the StreetAddress should not be nil")
@@ -110,7 +108,6 @@ func (suite *PostgresStreetAddressTestSuite) TestCreateAssetForStreetAddress() {
 	assert.Equal(t, loc2.Province, province, "StreetAddress found by ID does not have matching province")
 	assert.Equal(t, loc2.Country, country, "StreetAddress found by ID does not have matching country")
 	assert.Equal(t, loc2.PostalCode, postalCode, "StreetAddress found by ID does not have matching postal code")
-	assert.Equal(t, loc2.GLN, gln, "StreetAddress found by ID does not have matching GLN")
 
 	err = suite.db.DeleteEntity(ctx, loc.ID)
 	assert.NoError(t, err, "Failed to delete entity by ID for the StreetAddress")
@@ -138,7 +135,6 @@ func (suite *PostgresStreetAddressTestSuite) TestFindEntitiesByContentForStreetA
 	province := "CA"
 	country := "US"
 	postalCode := "91911"
-	gln := 00012345600012
 
 	loc, err := suite.db.CreateAsset(ctx, &oamcon.StreetAddress{
 		Address:        address,
@@ -152,7 +148,6 @@ func (suite *PostgresStreetAddressTestSuite) TestFindEntitiesByContentForStreetA
 		Province:       province,
 		Country:        country,
 		PostalCode:     postalCode,
-		GLN:            gln,
 	})
 	assert.NoError(t, err, "Failed to create asset for the StreetAddress")
 	assert.NotNil(t, loc, "Entity for the StreetAddress should not be nil")
@@ -185,7 +180,6 @@ func (suite *PostgresStreetAddressTestSuite) TestFindEntitiesByContentForStreetA
 	assert.Equal(t, loc2.Province, province, "StreetAddress found by content does not have matching province")
 	assert.Equal(t, loc2.Country, country, "StreetAddress found by content does not have matching country")
 	assert.Equal(t, loc2.PostalCode, postalCode, "StreetAddress found by content does not have matching postal code")
-	assert.Equal(t, loc2.GLN, gln, "StreetAddress found by content does not have matching GLN")
 
 	for k, v := range map[string]string{
 		"address":         address,

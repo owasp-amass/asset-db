@@ -173,13 +173,13 @@ FROM public.entity e CROSS JOIN LATERAL public.service_get_by_id(e.row_id) AS a
 WHERE e.entity_id = ANY(@ids::bigint[]);`,
 		scan: (*PostgresRepository).scanServices,
 	},
-	"storagebucket": {
+	"cloudresource": {
 		query: `
-SELECT e.entity_id, a.id, a.created_at, a.updated_at, a.unique_id, a.bucket_name, a.provider,
-a.service, a.bucket_exists, a.is_public
-FROM public.entity e CROSS JOIN LATERAL public.storagebucket_get_by_id(e.row_id) AS a
+SELECT e.entity_id, a.id, a.created_at, a.updated_at, a.unique_id, a.name, a.provider,
+a.service, a.resource_exists, a.is_public
+FROM public.entity e CROSS JOIN LATERAL public.cloudresource_get_by_id(e.row_id) AS a
 WHERE e.entity_id = ANY(@ids::bigint[]);`,
-		scan: (*PostgresRepository).scanStorageBuckets,
+		scan: (*PostgresRepository).scanCloudResources,
 	},
 	"streetaddress": {
 		query: `
