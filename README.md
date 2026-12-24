@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/assetdb_banner.png" alt="Asset Database: the attack surface, stored as a graph" width="720">
+</p>
+
 # Asset Database
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/owasp-amass/asset-db.svg)](https://pkg.go.dev/github.com/owasp-amass/asset-db)
