@@ -14,6 +14,7 @@ import (
 	oam "github.com/owasp-amass/open-asset-model"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
 	oamorg "github.com/owasp-amass/open-asset-model/org"
+	oamurl "github.com/owasp-amass/open-asset-model/url"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -98,6 +99,25 @@ func TestPostgresCoKeyedGroups(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, groups, 1)
 	assert.Equal(t, want(a, b), ids(groups[0]))
+
+	// Website: B & C give one site, written differently; A gives a page of it.
+	website := func(fromID, raw, host, path string) {
+		u, err := db.CreateAsset(ctx, &oamurl.URL{Raw: raw, Scheme: "https", Host: host, Path: path})
+		require.NoError(t, err)
+		from, err := db.FindEntityById(ctx, fromID)
+		require.NoError(t, err)
+		_, err = db.CreateEdge(ctx, &dbt.Edge{
+			Relation: &oamgen.SimpleRelation{Name: "website"}, FromEntity: from, ToEntity: u})
+		require.NoError(t, err)
+	}
+	website(b, "https://www.example.com/", "www.example.com", "/")
+	website(c, "https://example.com", "example.com", "")
+	website(a, "https://example.com/about", "example.com", "/about")
+	groups, err = db.CoKeyedGroups(ctx, oam.Organization, dbt.CoKeyWebsite, "", 50, time.Time{})
+	require.NoError(t, err)
+	require.Len(t, groups, 1)
+	assert.Equal(t, "example.com", groups[0].Key)
+	assert.Equal(t, want(b, c), ids(groups[0]))
 
 	// maxGroup below 2 is rejected: a group needs at least two members.
 	groups, err = db.CoKeyedGroups(ctx, oam.Organization, dbt.CoKeyRegistration, "", 1, time.Time{})

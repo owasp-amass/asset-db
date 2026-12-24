@@ -58,6 +58,26 @@ func (r *PostgresRepository) CoKeyedGroups(ctx context.Context, atype oam.AssetT
 			JOIN public.entity src ON src.entity_id = e.from_entity_id
 			JOIN public.entity_type_lu t ON t.id = src.etype_id AND t.name = $1
 			WHERE e.label IN ('legal_address', 'hq_address', 'street_address')`
+	case types.CoKeyWebsite:
+		// Entities that give the same website (edge entity -"website"-> URL).
+		sinceCol = "e.updated_at"
+		base = `SELECT DISTINCT rtrim(regexp_replace(lower(u.raw_url), '^[a-z]+://(www\.)?', ''), '/') AS k,
+			e.from_entity_id::text AS id
+			FROM public.edge e
+			JOIN public.entity src ON src.entity_id = e.from_entity_id
+			JOIN public.entity_type_lu t ON t.id = src.etype_id AND t.name = $1
+			JOIN public.entity dst ON dst.entity_id = e.to_entity_id
+			JOIN public.entity_type_lu ut ON ut.id = dst.etype_id AND ut.name = 'url'
+			JOIN public.url u ON u.id = dst.row_id
+			WHERE e.label = 'website'`
+	case types.CoKeyAccount:
+		// Entities linked to the same Account (edge entity -"account"-> Account).
+		sinceCol = "e.updated_at"
+		base = `SELECT DISTINCT e.to_entity_id::text AS k, e.from_entity_id::text AS id
+			FROM public.edge e
+			JOIN public.entity src ON src.entity_id = e.from_entity_id
+			JOIN public.entity_type_lu t ON t.id = src.etype_id AND t.name = $1
+			WHERE e.label = 'account'`
 	case types.CoKeyRegistration:
 		// Organizations sharing a normalized (jurisdiction, registration_id):
 		// jurisdiction upper+trim, registration_id upper with whitespace removed.

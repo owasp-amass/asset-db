@@ -71,6 +71,26 @@ func (neo *NeoRepository) CoKeyedGroups(ctx context.Context, atype oam.AssetType
 		query = "MATCH (a:Entity:" + label + ")-[r]->(k:Entity)" + edgeWhere +
 			" WITH k.entity_id AS key, collect(DISTINCT a.entity_id) AS ids" +
 			" WHERE size(ids) >= 2 AND size(ids) <= $max RETURN key AS k, ids"
+	case types.CoKeyWebsite:
+		// The URL without its scheme, a leading "www." and its last slash.
+		edgeWhere := " WHERE k.url CONTAINS '://'"
+		if sinceOK {
+			edgeWhere += " AND r.updated_at >= $since"
+		}
+		query = "MATCH (a:Entity:" + label + ")-[r:WEBSITE]->(k:URL)" + edgeWhere +
+			" WITH a, split(toLower(k.url), '://')[1] AS s" +
+			" WITH a, CASE WHEN s STARTS WITH 'www.' THEN substring(s, 4) ELSE s END AS s" +
+			" WITH a, CASE WHEN s ENDS WITH '/' THEN left(s, size(s)-1) ELSE s END AS key" +
+			" WITH key, collect(DISTINCT a.entity_id) AS ids" +
+			" WHERE size(ids) >= 2 AND size(ids) <= $max RETURN key AS k, ids"
+	case types.CoKeyAccount:
+		edgeWhere := ""
+		if sinceOK {
+			edgeWhere = " WHERE r.updated_at >= $since"
+		}
+		query = "MATCH (a:Entity:" + label + ")-[r:ACCOUNT]->(k:Entity)" + edgeWhere +
+			" WITH k.entity_id AS key, collect(DISTINCT a.entity_id) AS ids" +
+			" WHERE size(ids) >= 2 AND size(ids) <= $max RETURN key AS k, ids"
 	case types.CoKeyRegistration:
 		where := "trim(coalesce(a.jurisdiction, '')) <> '' AND trim(coalesce(a.registration_id, '')) <> ''"
 		if sinceOK {

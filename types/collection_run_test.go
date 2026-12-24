@@ -51,7 +51,8 @@ func TestValidAssetTypeCoversTheModel(t *testing.T) {
 // Callers and backends pass the blocking keys by value, so adding one must
 // not renumber the others.
 func TestCoKeyValues(t *testing.T) {
-	for want, k := range []CoKey{CoKeyIdentifier, CoKeyContactRecord, CoKeyRegistration, CoKeyTag, CoKeyStreetAddress} {
+	for want, k := range []CoKey{CoKeyIdentifier, CoKeyContactRecord, CoKeyRegistration, CoKeyTag, CoKeyStreetAddress,
+		CoKeyWebsite, CoKeyAccount} {
 		if int(k) != want {
 			t.Errorf("CoKey %d has value %d", want, k)
 		}

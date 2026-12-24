@@ -58,6 +58,26 @@ func (r *SqliteRepository) CoKeyedGroups(ctx context.Context, atype oam.AssetTyp
 			JOIN entity src ON src.entity_id = e.from_entity_id
 			JOIN entity_type_lu t ON t.id = src.etype_id AND t.name = ?
 			WHERE e.label IN ('legal_address', 'hq_address', 'street_address')`
+	case types.CoKeyWebsite:
+		// Entities that give the same website (edge entity -"website"-> URL).
+		sinceCol = "e.updated_at"
+		base = `SELECT DISTINCT rtrim(CASE WHEN s.site LIKE 'www.%' THEN substr(s.site, 5) ELSE s.site END, '/') AS k,
+			CAST(e.from_entity_id AS TEXT) AS id
+			FROM edge e
+			JOIN entity src ON src.entity_id = e.from_entity_id
+			JOIN entity_type_lu t ON t.id = src.etype_id AND t.name = ?
+			JOIN entity dst ON dst.entity_id = e.to_entity_id
+			JOIN entity_type_lu ut ON ut.id = dst.etype_id AND ut.name = 'url'
+			JOIN (SELECT id, lower(substr(raw_url, instr(raw_url, '://') + 3)) AS site FROM url) s ON s.id = dst.row_id
+			WHERE e.label = 'website'`
+	case types.CoKeyAccount:
+		// Entities linked to the same Account (edge entity -"account"-> Account).
+		sinceCol = "e.updated_at"
+		base = `SELECT DISTINCT CAST(e.to_entity_id AS TEXT) AS k, CAST(e.from_entity_id AS TEXT) AS id
+			FROM edge e
+			JOIN entity src ON src.entity_id = e.from_entity_id
+			JOIN entity_type_lu t ON t.id = src.etype_id AND t.name = ?
+			WHERE e.label = 'account'`
 	case types.CoKeyRegistration:
 		// Organizations sharing a normalized (jurisdiction, registration_id):
 		// jurisdiction upper+trim, registration_id upper with whitespace removed.

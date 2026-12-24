@@ -31,13 +31,23 @@ const (
 	// exact when addresses are de-duplicated and otherwise misses two entities
 	// at the same address held as separate StreetAddress nodes.
 	CoKeyStreetAddress
+	// CoKeyWebsite groups source entities (organizations) that give the same
+	// website through an outgoing edge labeled "website" to a URL. The site is
+	// the URL in lower case without its scheme, a leading "www." of its host
+	// and its last slash, so two entities that give one site written
+	// differently are grouped.
+	CoKeyWebsite
+	// CoKeyAccount groups source entities that point at the same Account entity
+	// through an outgoing edge labeled "account".
+	CoKeyAccount
 )
 
 // CoKeyGroup is a set of at least two entity ids of one asset type that share a
 // blocking key value.
 type CoKeyGroup struct {
-	// Key is the shared key value (diagnostic): the identifier/contact entity id,
-	// the "jurisdiction|registration" pair, or the tag value.
+	// Key is the shared key value (diagnostic): the identifier, contact or
+	// account entity id, the "jurisdiction|registration" pair, the website, or
+	// the tag value.
 	Key string
 	// IDs are the entity ids (asset ids) that share the key.
 	IDs []string
