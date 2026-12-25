@@ -39,7 +39,7 @@ jobs:
       AMASS_AI_TEST_POSTGRES_DSN: postgres://postgres:postgres@127.0.0.1:5432/amass_ai_fixture_ci
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_DB: amass_ai_fixture_ci
           POSTGRES_USER: postgres

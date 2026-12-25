@@ -23,7 +23,7 @@ func CreatePostgresContainer(ctx context.Context) (*PostgresContainer, error) {
 	)
 
 	pgContainer, err := postgres.Run(ctx,
-		"postgres:17.7-alpine",
+		"postgres:18-alpine",
 		postgres.WithDatabase(dbName),
 		postgres.WithUsername(user),
 		postgres.WithPassword(pass),
