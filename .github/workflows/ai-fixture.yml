@@ -3,7 +3,7 @@ name: ai-fixture-checks
 on:
   push:
     branches:
-      - feature/ai-investigation-inference
+      - develop
   pull_request:
     paths:
       - 'internal/aitestfixture/**'
