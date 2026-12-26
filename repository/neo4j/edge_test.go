@@ -227,11 +227,16 @@ func TestDeleteEdge(t *testing.T) {
 	})
 	assert.NoError(t, err)
 
+	tag, err := store.CreateEdgeProperty(ctx, edge, &general.SourceProperty{Source: "test", Confidence: 100})
+	assert.NoError(t, err)
+
 	err = store.DeleteEdge(ctx, edge.ID)
 	assert.NoError(t, err)
 
 	_, err = store.FindEdgeById(ctx, edge.ID)
 	assert.Error(t, err)
+	_, err = store.FindEdgeTagById(ctx, tag.ID)
+	assert.Error(t, err, "the deleted edge's tag is still stored")
 }
 
 // A port relation is stored under its own name (tcp_port_443) and checked

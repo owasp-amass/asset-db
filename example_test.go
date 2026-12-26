@@ -65,8 +65,8 @@ func Example() {
 		log.Print(err)
 		return
 	}
-	for _, link := range found.Node.Relations {
-		fmt.Println(found.Node.Asset.Key(), "->", link.Node.Asset.Key())
+	for _, link := range found.Nodes[0].Relations {
+		fmt.Println(found.Nodes[0].Asset.Key(), "->", link.Node.Asset.Key())
 	}
 	// Output:
 	// www.example.com -> 192.0.2.10

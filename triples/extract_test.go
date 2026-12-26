@@ -10,6 +10,8 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -61,16 +63,16 @@ func TestExtract(t *testing.T) {
 	assert.NotNil(t, results, "Results should not be nil")
 
 	// verify the extracted associations
-	assert.NotNil(t, results.Node, "Results first node should not be nil")
-	assert.Equal(t, oam.FQDN, results.Node.Type, "Results first node type should be FQDN")
-	assert.Equal(t, "owasp.org", results.Node.Asset.Key(), "Results first node key should be 'owasp.org'")
-	assert.Equal(t, 1, len(results.Node.Relations), "Results first node should have one relation")
-	assert.Equal(t, oam.SimpleRelation, results.Node.Relations[0].Type, "Relation type should be SimpleRelation")
-	assert.Equal(t, "node", results.Node.Relations[0].Relation.Label(), "Relation label should be 'node'")
-	assert.NotNil(t, results.Node.Relations[0].Node, "Relation node should not be nil")
-	assert.Equal(t, oam.FQDN, results.Node.Relations[0].Node.Type, "Relation node type should be FQDN")
-	assert.Equal(t, "www.owasp.org", results.Node.Relations[0].Node.Asset.Key(), "Relation node key should be 'www.owasp.org'")
-	assert.Equal(t, 0, len(results.Node.Relations[0].Node.Relations), "Relation node should have no relations")
+	assert.NotNil(t, results.Nodes[0], "Results first node should not be nil")
+	assert.Equal(t, oam.FQDN, results.Nodes[0].Type, "Results first node type should be FQDN")
+	assert.Equal(t, "owasp.org", results.Nodes[0].Asset.Key(), "Results first node key should be 'owasp.org'")
+	assert.Equal(t, 1, len(results.Nodes[0].Relations), "Results first node should have one relation")
+	assert.Equal(t, oam.SimpleRelation, results.Nodes[0].Relations[0].Type, "Relation type should be SimpleRelation")
+	assert.Equal(t, "node", results.Nodes[0].Relations[0].Relation.Label(), "Relation label should be 'node'")
+	assert.NotNil(t, results.Nodes[0].Relations[0].Node, "Relation node should not be nil")
+	assert.Equal(t, oam.FQDN, results.Nodes[0].Relations[0].Node.Type, "Relation node type should be FQDN")
+	assert.Equal(t, "www.owasp.org", results.Nodes[0].Relations[0].Node.Asset.Key(), "Relation node key should be 'www.owasp.org'")
+	assert.Equal(t, 0, len(results.Nodes[0].Relations[0].Node.Relations), "Relation node should have no relations")
 
 	// create a triple that will fail to extract associations
 	triple, err = ParseTriple("<fqdn:owasp.org> - <*> -> <fqdn:netsec.owasp.org>")
@@ -210,7 +212,7 @@ func TestPredAndObject(t *testing.T) {
 	assert.Nil(t, links, "The result should be nil when an error is returned")
 }
 
-func TestFindFirstSubject(t *testing.T) {
+func TestFindSubject(t *testing.T) {
 	db, dir, err := setupTempSQLite()
 	assert.NoError(t, err, "Failed to create the sqlite database")
 	assert.NotNil(t, db, "Asset database should not be nil")
@@ -223,13 +225,11 @@ func TestFindFirstSubject(t *testing.T) {
 	assert.NoError(t, err, "Failed to create IP address asset")
 	assert.NotNil(t, nentity, "IP address entity should not be nil")
 
-	// attempt to find a nil subject in the database
-	entity, err := findFirstSubject(db, nil)
-	assert.Error(t, err, "Expected an error when finding a nil subject")
-	assert.Nil(t, entity, "Entity should be nil when an error occurs")
+	// a nil subject is refused
+	assert.Error(t, eachSubject(db, nil, func(*dbt.Entity) { t.Error("a nil subject has no entity") }))
 
 	// attempt to find an invalid subject in the database
-	entity, err = findFirstSubject(db, &Node{
+	entity, err := findSubject(db, &Node{
 		Type: oam.IPAddress,
 		Key:  "192.168.1.TWO",
 	})
@@ -237,7 +237,7 @@ func TestFindFirstSubject(t *testing.T) {
 	assert.Nil(t, entity, "Entity should be nil when an error occurs")
 
 	// attempt to find a subject that does not exist
-	entity, err = findFirstSubject(db, &Node{
+	entity, err = findSubject(db, &Node{
 		Type: oam.IPAddress,
 		Key:  "192.168.1.1",
 	})
@@ -245,7 +245,7 @@ func TestFindFirstSubject(t *testing.T) {
 	assert.Nil(t, entity, "Entity should be nil when an error occurs")
 
 	// attempt to find a valid subject in the database
-	entity, err = findFirstSubject(db, &Node{
+	entity, err = findSubject(db, &Node{
 		Type: oam.IPAddress,
 		Key:  ipstr,
 	})
@@ -441,7 +441,60 @@ func TestExtractFromCertificateByKey(t *testing.T) {
 			Direction: DirectionOutgoing,
 		}})
 		if assert.NoError(t, err, key) {
-			assert.Equal(t, id, results.Node.ID, "the walk starts at the certificate %s names", key)
+			assert.Equal(t, id, results.Nodes[0].ID, "the walk starts at the certificate %s names", key)
+		}
+	}
+}
+
+// A pattern or a wildcard in the first subject starts a walk at every asset
+// it matches, and those a complete walk leads from are the results.
+func TestExtractFromEverySubject(t *testing.T) {
+	db, dir, err := setupTempSQLite()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer teardownTempSQLite(db, dir)
+
+	ctx := context.Background()
+	addr, err := db.CreateAsset(ctx, &oamnet.IPAddress{Address: netip.MustParseAddr("192.0.2.1"), Type: "IPv4"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, resolves := range map[string]bool{"www.example.com": true, "vpn.example.com": true,
+		"unused.example.com": false, "www.example.net": true} {
+		ent, err := db.CreateAsset(ctx, &oamdns.FQDN{Name: name})
+		if err == nil && resolves {
+			_, err = db.CreateEdge(ctx, &dbt.Edge{Relation: &oamdns.BasicDNSRelation{Name: "dns_record",
+				Header: oamdns.RRHeader{RRType: 1, Class: 1}}, FromEntity: ent, ToEntity: addr})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for triple, want := range map[string]string{
+		`<fqdn:#/.*\.example\.com/#> - <*:dns_record> -> <ipaddress:*>`:         "vpn.example.com www.example.com",
+		"<fqdn:*> - <*:dns_record> -> <ipaddress:*>":                            "vpn.example.com www.example.com www.example.net",
+		"<fqdn:www.example.com> - <*:dns_record> -> <ipaddress:*>":              "www.example.com",
+		"<ipaddress:#/192\\.0\\.2\\..*/#> <- <*:dns_record> - <fqdn:www.*>":     "",
+		"<ipaddress:#/192\\.0\\.2\\..*/#> <- <*:dns_record> - <fqdn:#/www.*/#>": "192.0.2.1",
+		`<fqdn:#/.*\.example\.org/#> - <*:dns_record> -> <ipaddress:*>`:         "",
+		"<fqdn:unused.example.com> - <*:dns_record> -> <ipaddress:*>":           "",
+	} {
+		step, err := ParseTriple(triple)
+		if err != nil {
+			t.Fatal(triple, err)
+		}
+		var got []string
+		results, err := Extract(db, []*Triple{step})
+		if err == nil {
+			for _, n := range results.Nodes {
+				got = append(got, n.Asset.Key())
+			}
+		}
+		slices.Sort(got)
+		if strings.Join(got, " ") != want || (err != nil) != (want == "") {
+			t.Errorf("%s starts at %v (%v), want %q", triple, got, err, want)
 		}
 	}
 }

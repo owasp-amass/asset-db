@@ -94,8 +94,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	for _, link := range found.Node.Relations {
-		fmt.Println(found.Node.Asset.Key(), "->", link.Node.Asset.Key())
+	for _, node := range found.Nodes {
+		for _, link := range node.Relations {
+			fmt.Println(node.Asset.Key(), "->", link.Node.Asset.Key())
+		}
 	}
 }
 ```

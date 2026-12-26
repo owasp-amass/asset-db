@@ -359,13 +359,21 @@ func (neo *NeoRepository) OutgoingEdges(ctx context.Context, entity *types.Entit
 	return results, nil
 }
 
+// deleteEdgeQuery deletes an edge and its tags. Neo4j gives the ID of a
+// deleted relationship to a new one, which would take over tags left behind.
+const deleteEdgeQuery = `MATCH ()-[r]->() WHERE elementId(r) = $eid
+OPTIONAL MATCH (t:EdgeTag {edge_id: $eid})
+WITH r, collect(t) AS tags
+FOREACH (t IN tags | DETACH DELETE t)
+DELETE r` + countDeletion
+
 // DeleteEdge implements the Repository interface.
 func (neo *NeoRepository) DeleteEdge(ctx context.Context, id string) error {
 	tctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
 	_, err := neo4jdb.ExecuteQuery(tctx, neo.DB,
-		"MATCH ()-[r]->() WHERE elementId(r) = $eid DELETE r"+countDeletion,
+		deleteEdgeQuery,
 		map[string]interface{}{
 			"eid": id,
 		},

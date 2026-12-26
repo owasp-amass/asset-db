@@ -6,8 +6,10 @@ package neo4j
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/google/uuid"
@@ -41,6 +43,9 @@ func (neo *NeoRepository) CreateEntity(ctx context.Context, input *types.Entity)
 		// ensure that duplicate entities are not entered into the database
 		entity = entities[0]
 		entity.LastSeen = time.Now()
+		if entity.Asset, err = mergedAsset(entity.Asset, input.Asset); err != nil {
+			return nil, err
+		}
 	}
 
 	if entity != nil {
@@ -133,6 +138,38 @@ func (neo *NeoRepository) CreateEntity(ctx context.Context, input *types.Entity)
 		return nil, errors.New("failed to create the entity")
 	}
 	return entity, nil
+}
+
+// mergedAsset returns the asset as newer describes it, with what only the
+// stored one knows: a sighting that says less does not erase a field.
+func mergedAsset(stored, newer oam.Asset) (oam.Asset, error) {
+	fields := map[string]any{}
+	for _, a := range []oam.Asset{stored, newer} {
+		data, err := a.JSON()
+		if err != nil {
+			return nil, err
+		}
+		var given map[string]any
+		if err := json.Unmarshal(data, &given); err != nil {
+			return nil, err
+		}
+		for name, v := range given {
+			list, isList := v.([]any)
+			if v != nil && v != "" && (!isList || len(list) > 0) {
+				fields[name] = v
+			}
+		}
+	}
+
+	data, err := json.Marshal(fields)
+	if err != nil {
+		return nil, err
+	}
+	merged, ok := reflect.New(reflect.TypeOf(newer).Elem()).Interface().(oam.Asset)
+	if !ok {
+		return nil, fmt.Errorf("%T cannot be merged", newer)
+	}
+	return merged, json.Unmarshal(data, merged)
 }
 
 // CreateAsset implements the Repository interface.
@@ -269,13 +306,25 @@ func (neo *NeoRepository) FindEntitiesByType(ctx context.Context, atype oam.Asse
 	return results, nil
 }
 
+// deleteEntityQuery deletes an entity with its edges, and the tags of both.
+const deleteEntityQuery = `MATCH (n:Entity {entity_id: $eid})
+OPTIONAL MATCH (n)-[r]-()
+WITH n, collect(DISTINCT elementId(r)) AS edges
+OPTIONAL MATCH (t:EdgeTag) WHERE t.edge_id IN edges
+WITH n, collect(t) AS edgetags
+OPTIONAL MATCH (t:EntityTag {entity_id: $eid})
+WITH n, edgetags, collect(t) AS tags
+FOREACH (t IN edgetags | DETACH DELETE t)
+FOREACH (t IN tags | DETACH DELETE t)
+DETACH DELETE n` + countDeletion
+
 // DeleteEntity implements the Repository interface.
 func (neo *NeoRepository) DeleteEntity(ctx context.Context, id string) error {
 	tctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
 	_, err := neo4jdb.ExecuteQuery(tctx, neo.DB,
-		"MATCH (n:Entity {entity_id: $eid}) DETACH DELETE n"+countDeletion,
+		deleteEntityQuery,
 		map[string]interface{}{
 			"eid": id,
 		},

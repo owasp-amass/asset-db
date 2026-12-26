@@ -97,7 +97,25 @@ func (r *SqliteRepository) migrate() error {
 		Root:       "/",
 	}
 
+	if err := r.trimMigrationTimes(); err != nil {
+		return err
+	}
 	_, err := migrate.Exec(r.DB, "sqlite3", migsrc, migrate.Up)
+	return err
+}
+
+// trimMigrationTimes cuts the times of the migrations already applied down to
+// the second. They are written as Go prints a time, with the time zone's name
+// at the end, and a zone without letters in its name (+0530) cannot be read
+// back, which would keep the database from being opened again.
+func (r *SqliteRepository) trimMigrationTimes() error {
+	var tables int
+	if err := r.DB.QueryRow(`SELECT count(*) FROM sqlite_master
+		WHERE type = 'table' AND name = 'gorp_migrations'`).Scan(&tables); err != nil || tables == 0 {
+		return err
+	}
+	_, err := r.DB.Exec(`UPDATE gorp_migrations SET applied_at = substr(applied_at, 1, 19)
+		WHERE length(applied_at) > 19`)
 	return err
 }
 

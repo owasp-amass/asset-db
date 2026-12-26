@@ -19,8 +19,10 @@ import (
 	oam "github.com/owasp-amass/open-asset-model"
 )
 
+// Results are the walks that Extract found: one node for each asset that the
+// first subject names and that a complete walk starts from.
 type Results struct {
-	Node *Vertex `json:"entity"`
+	Nodes []*Vertex `json:"entities"`
 }
 
 type Vertex struct {
@@ -52,35 +54,34 @@ type Prop struct {
 	Property  oam.Property     `json:"property"`
 }
 
+// Extract walks the graph along the triples from each asset that the first
+// subject names: one, or all that match a pattern or a wildcard.
 func Extract(db repository.Repository, triples []*Triple) (*Results, error) {
 	if len(triples) == 0 {
 		return nil, errors.New("no triples provided for extraction")
 	}
 
-	ent, err := findFirstSubject(db, triples[0].Subject)
-	if err != nil {
+	results := &Results{}
+	if err := eachSubject(db, triples[0].Subject, func(ent *dbt.Entity) {
+		n := &Vertex{
+			entity:    ent,
+			ID:        ent.ID,
+			Type:      ent.Asset.AssetType(),
+			CreatedAt: ent.CreatedAt.Format(time.DateOnly),
+			LastSeen:  ent.LastSeen.Format(time.DateOnly),
+			Asset:     ent.Asset,
+			Relations: []*Link{},
+		}
+		if rels, err := performWalk(db, triples, 0, []*Link{{Node: n}}); err == nil && len(rels) == 1 {
+			results.Nodes = append(results.Nodes, n)
+		}
+	}); err != nil {
 		return nil, fmt.Errorf("failed to find first subject: %w", err)
 	}
-
-	n := &Vertex{
-		entity:    ent,
-		ID:        ent.ID,
-		Type:      ent.Asset.AssetType(),
-		CreatedAt: ent.CreatedAt.Format(time.DateOnly),
-		LastSeen:  ent.LastSeen.Format(time.DateOnly),
-		Asset:     ent.Asset,
-		Relations: []*Link{},
+	if len(results.Nodes) == 0 {
+		return nil, errors.New("no walks were successful")
 	}
-
-	rels, err := performWalk(db, triples, 0, []*Link{{Node: n}})
-	if err != nil {
-		return nil, err
-	}
-	if len(rels) != 1 {
-		return nil, errors.New("failed to extract the walk from the first subject")
-	}
-
-	return &Results{Node: n}, nil
+	return results, nil
 }
 
 func performWalk(db repository.Repository, triples []*Triple, idx int, links []*Link) ([]*Link, error) {
@@ -229,11 +230,54 @@ func predAndObject(db repository.Repository, ent *dbt.Entity, triple *Triple) ([
 	return results, nil
 }
 
-func findFirstSubject(db repository.Repository, subject *Node) (*dbt.Entity, error) {
+// subjectPage is how many entities eachSubject reads at a time.
+const subjectPage = 1000
+
+// eachSubject calls visit with each stored asset that the subject names. A
+// pattern or a wildcard is matched here, a page of entities at a time, as a
+// database filter takes only literal values.
+func eachSubject(db repository.Repository, subject *Node, visit func(ent *dbt.Entity)) error {
 	if subject == nil {
-		return nil, errors.New("subject cannot be nil")
+		return errors.New("subject cannot be nil")
+	}
+	if subject.Regexp == nil && subject.Key != "*" {
+		ent, err := findSubject(db, subject)
+		if err == nil {
+			visit(ent)
+		}
+		return err
 	}
 
+	pager, ok := db.(repository.EntityPager)
+	if !ok {
+		return errors.New("the database cannot be searched by a pattern")
+	}
+
+	var found bool
+	var after *dbt.EntityCursor
+	for {
+		ents, next, err := pager.EntitiesPage(context.Background(), subject.Type, subject.Since, after, subjectPage)
+		if err != nil {
+			return fmt.Errorf("failed to read the %s assets: %w", subject.Type, err)
+		}
+		for _, ent := range ents {
+			if keyMatch(ent.Asset, subject) && allAttrsMatch(ent.Asset, subject.Attributes) {
+				found = true
+				visit(ent)
+			}
+		}
+		if after = next; after == nil {
+			break
+		}
+	}
+	if !found {
+		return fmt.Errorf("no %s matches %s", subject.Type, subject.Key)
+	}
+	return nil
+}
+
+// findSubject returns the stored asset that a literal subject names.
+func findSubject(db repository.Repository, subject *Node) (*dbt.Entity, error) {
 	filter, err := subjectToAsset(subject)
 	if err != nil {
 		return nil, fmt.Errorf("failed to convert subject to asset: %v", err)

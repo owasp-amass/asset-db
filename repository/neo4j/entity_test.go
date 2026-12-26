@@ -16,6 +16,7 @@ import (
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	"github.com/owasp-amass/open-asset-model/dns"
+	"github.com/owasp-amass/open-asset-model/general"
 	oamnet "github.com/owasp-amass/open-asset-model/network"
 	"github.com/owasp-amass/open-asset-model/org"
 	"github.com/stretchr/testify/assert"
@@ -147,6 +148,51 @@ func TestFindEntitiesByType(t *testing.T) {
 	if len(entities) < 10 {
 		t.Errorf("Failed to return the correct number of entities")
 	}
+}
+
+// Storing an asset again adds what the new sighting knows of it and keeps
+// what only an earlier one knew.
+func TestCreateEntityUpdatesTheAsset(t *testing.T) {
+	ctx := context.Background()
+	first, err := store.CreateAsset(ctx, &org.Organization{ID: "update.entity", Name: "Acme", Industry: "retail"})
+	assert.NoError(t, err)
+	_, err = store.CreateAsset(ctx, &org.Organization{ID: "update.entity", Name: "Acme", LegalName: "Acme Holdings Inc",
+		Active: true})
+	assert.NoError(t, err)
+
+	got, err := store.FindEntityById(ctx, first.ID)
+	assert.NoError(t, err)
+	assert.Equal(t, &org.Organization{ID: "update.entity", Name: "Acme", LegalName: "Acme Holdings Inc",
+		Industry: "retail", Active: true}, got.Asset)
+	assert.WithinDuration(t, first.CreatedAt, got.CreatedAt, time.Second)
+}
+
+// An entity is deleted with its edges and the tags of both.
+func TestDeleteEntityWithItsTags(t *testing.T) {
+	ctx := context.Background()
+	from, err := store.CreateAsset(ctx, &dns.FQDN{Name: "tags1.delete.entity"})
+	assert.NoError(t, err)
+	to, err := store.CreateAsset(ctx, &dns.FQDN{Name: "tags2.delete.entity"})
+	assert.NoError(t, err)
+	edge, err := store.CreateEdge(ctx, &types.Edge{Relation: &general.SimpleRelation{Name: "node"}, FromEntity: from,
+		ToEntity: to})
+	assert.NoError(t, err)
+
+	source := &general.SourceProperty{Source: "test", Confidence: 100}
+	fromTag, err := store.CreateEntityProperty(ctx, from, source)
+	assert.NoError(t, err)
+	toTag, err := store.CreateEntityProperty(ctx, to, source)
+	assert.NoError(t, err)
+	edgeTag, err := store.CreateEdgeProperty(ctx, edge, source)
+	assert.NoError(t, err)
+
+	assert.NoError(t, store.DeleteEntity(ctx, from.ID))
+	_, err = store.FindEntityTagById(ctx, fromTag.ID)
+	assert.Error(t, err, "the deleted entity's tag is still stored")
+	_, err = store.FindEdgeTagById(ctx, edgeTag.ID)
+	assert.Error(t, err, "the deleted edge's tag is still stored")
+	_, err = store.FindEntityTagById(ctx, toTag.ID)
+	assert.NoError(t, err, "the other entity's tag was deleted")
 }
 
 func TestDeleteEntity(t *testing.T) {
