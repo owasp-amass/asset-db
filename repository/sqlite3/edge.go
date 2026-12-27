@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
@@ -103,6 +104,7 @@ func (r *SqliteRepository) edgeArgs(ctx context.Context, edge *dbt.Edge) ([]any,
 	if edge.Relation == nil {
 		return nil, fmt.Errorf("edge relation cannot be nil")
 	}
+	clean.Relation(edge.Relation)
 
 	if edge.FromEntity == nil || edge.ToEntity == nil {
 		return nil, fmt.Errorf("both FromEntity and ToEntity must be set")

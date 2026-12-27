@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	_ "modernc.org/sqlite"
@@ -46,6 +47,7 @@ func (r *SqliteRepository) CreateEdgeTag(ctx context.Context, edge *dbt.Edge, ta
 }
 
 func (r *SqliteRepository) CreateEdgeProperty(ctx context.Context, edge *dbt.Edge, property oam.Property) (*dbt.EdgeTag, error) {
+	clean.Property(property)
 	content, err := property.JSON()
 	if err != nil {
 		return nil, err

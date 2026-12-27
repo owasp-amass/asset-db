@@ -12,6 +12,7 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamorg "github.com/owasp-amass/open-asset-model/org"
@@ -43,6 +44,9 @@ RETURNING (SELECT e.entity_id FROM public.entity AS e
 // ReplaceAsset implements the AssetReplacer interface: it stores the
 // asset's content exactly, clearing the fields it leaves empty.
 func (r *PostgresRepository) ReplaceAsset(ctx context.Context, asset oam.Asset) (*dbt.Entity, error) {
+	if err := clean.Asset(asset); err != nil {
+		return nil, err
+	}
 	o, ok := asset.(*oamorg.Organization)
 	if !ok || o == nil {
 		return nil, fmt.Errorf("replacing a %T is not supported", asset)

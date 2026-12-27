@@ -13,6 +13,7 @@ import (
 	"time"
 
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
@@ -85,6 +86,7 @@ func validEdge(edge *types.Edge) error {
 		edge.FromEntity.Asset == nil || edge.ToEntity == nil || edge.ToEntity.Asset == nil {
 		return errors.New("failed input validation checks")
 	}
+	clean.Relation(edge.Relation)
 
 	// A port relation is stored under its own name (tcp_port_443) but is the
 	// "port" relationship in the taxonomy, as the SQL repositories check it.

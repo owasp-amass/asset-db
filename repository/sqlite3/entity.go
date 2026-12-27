@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamacct "github.com/owasp-amass/open-asset-model/account"
@@ -46,6 +47,9 @@ func (r *SqliteRepository) CreateAsset(ctx context.Context, asset oam.Asset) (*d
 // upsertAsset upserts the asset through its type's function and returns the
 // entity's ID.
 func (r *SqliteRepository) upsertAsset(ctx context.Context, asset oam.Asset) (int64, error) {
+	if err := clean.Asset(asset); err != nil {
+		return 0, err
+	}
 	var eid int64
 	var err error
 

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype/zeronull"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 )
@@ -36,6 +37,7 @@ func (r *PostgresRepository) CreateEdgeTag(ctx context.Context, edge *dbt.Edge, 
 }
 
 func (r *PostgresRepository) CreateEdgeProperty(ctx context.Context, edge *dbt.Edge, property oam.Property) (*dbt.EdgeTag, error) {
+	clean.Property(property)
 	content, err := property.JSON()
 	if err != nil {
 		return nil, err

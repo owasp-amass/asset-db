@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 )
@@ -23,6 +24,7 @@ func (r *PostgresRepository) CreateAssetWithProperty(ctx context.Context, asset 
 	if property == nil {
 		return nil, nil, fmt.Errorf("nil property provided")
 	}
+	clean.Property(property)
 	content, err := property.JSON()
 	if err != nil {
 		return nil, nil, err

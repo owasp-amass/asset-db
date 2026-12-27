@@ -30,6 +30,10 @@ collects into it, and your own scanners can share the same graph.
   walk the graph a step at a time, with wildcards, regular expressions and dates.
 - **Collection runs.** Tools can record what they looked for and when, so "not
   found" is told apart from "not looked for".
+- **Checked on the way in.** Collected data is written by strangers. An asset
+  whose fields break the rules (control characters, invalid text, a host name
+  DNS could not hold) is refused, and evidence is stored without what
+  databases disagree on.
 
 | Database | Use it for |
 | --- | --- |

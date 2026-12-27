@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 )
@@ -74,6 +75,7 @@ func (r *PostgresRepository) CreateEdgeWithProperty(ctx context.Context, edge *d
 	if property == nil {
 		return nil, nil, fmt.Errorf("nil property provided")
 	}
+	clean.Property(property)
 	args, err := r.edgeArgs(ctx, edge)
 	if err != nil {
 		return nil, nil, err

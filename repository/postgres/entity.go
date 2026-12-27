@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamacct "github.com/owasp-amass/open-asset-model/account"
@@ -52,6 +53,9 @@ func (r *PostgresRepository) CreateAsset(ctx context.Context, asset oam.Asset) (
 // upsertAsset upserts the asset through its type's function and returns the
 // entity's ID.
 func (r *PostgresRepository) upsertAsset(ctx context.Context, asset oam.Asset) (int64, error) {
+	if err := clean.Asset(asset); err != nil {
+		return 0, err
+	}
 	var eid int64
 	var err error
 

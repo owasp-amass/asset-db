@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 )
@@ -24,6 +25,7 @@ func (neo *NeoRepository) CreateEdgeTag(ctx context.Context, edge *types.Edge, i
 	if input == nil || input.Property == nil {
 		return nil, errors.New("the input tag or its property is nil")
 	}
+	clean.Property(input.Property)
 	if edge == nil || edge.ID == "" {
 		return nil, errors.New("the edge is missing")
 	}

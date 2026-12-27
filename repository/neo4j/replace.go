@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/owasp-amass/asset-db/repository/clean"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamorg "github.com/owasp-amass/open-asset-model/org"
@@ -25,6 +26,9 @@ func (neo *NeoRepository) ReplaceAsset(ctx context.Context, asset oam.Asset) (*t
 	}
 	if o.ID == "" || o.Name == "" {
 		return nil, errors.New("the organization ID and name are required")
+	}
+	if err := clean.Asset(asset); err != nil {
+		return nil, err
 	}
 
 	ents, err := neo.FindEntitiesByContent(ctx, oam.Organization, time.Time{}, 1,

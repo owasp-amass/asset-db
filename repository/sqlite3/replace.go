@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/owasp-amass/asset-db/repository/clean"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamorg "github.com/owasp-amass/open-asset-model/org"
@@ -31,6 +32,9 @@ WHERE unique_id = :unique_id`
 // ReplaceAsset implements the AssetReplacer interface: it stores the
 // asset's content exactly, clearing the fields it leaves empty.
 func (r *SqliteRepository) ReplaceAsset(ctx context.Context, asset oam.Asset) (*types.Entity, error) {
+	if err := clean.Asset(asset); err != nil {
+		return nil, err
+	}
 	o, ok := asset.(*oamorg.Organization)
 	if !ok || o == nil {
 		return nil, fmt.Errorf("replacing a %T is not supported", asset)

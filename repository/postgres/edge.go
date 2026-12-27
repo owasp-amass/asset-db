@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype/zeronull"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
@@ -87,6 +88,7 @@ func (r *PostgresRepository) edgeArgs(ctx context.Context, edge *dbt.Edge) (pgx.
 	if edge.Relation == nil {
 		return nil, fmt.Errorf("edge relation cannot be nil")
 	}
+	clean.Relation(edge.Relation)
 
 	if edge.FromEntity == nil || edge.ToEntity == nil {
 		return nil, fmt.Errorf("both FromEntity and ToEntity must be set")

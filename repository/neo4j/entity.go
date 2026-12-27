@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 )
@@ -22,6 +23,9 @@ import (
 func (neo *NeoRepository) CreateEntity(ctx context.Context, input *types.Entity) (*types.Entity, error) {
 	if input == nil {
 		return nil, errors.New("the input entity is nil")
+	}
+	if err := clean.Asset(input.Asset); err != nil {
+		return nil, err
 	}
 
 	filter, err := defaultContentFilter(input.Asset)

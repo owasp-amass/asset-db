@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/owasp-amass/asset-db/repository/clean"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
 )
@@ -28,6 +29,7 @@ func (neo *NeoRepository) CreateEdgeWithProperty(ctx context.Context, edge *type
 	if property == nil {
 		return nil, nil, errors.New("the property is nil")
 	}
+	clean.Property(property)
 	if err := validEdge(edge); err != nil {
 		return nil, nil, err
 	}
