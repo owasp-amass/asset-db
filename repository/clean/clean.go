@@ -219,6 +219,12 @@ func value(f reflect.Value, lenient bool) string {
 				return why
 			}
 			if lenient {
+				// a key cannot be set in place either: an entry whose key
+				// is not stored as found moves to the cleaned key
+				if s := k.String(); s != Evidence(s) {
+					f.SetMapIndex(k, reflect.Value{})
+					k = reflect.ValueOf(Evidence(s)).Convert(f.Type().Key())
+				}
 				f.SetMapIndex(k, e)
 			}
 		}

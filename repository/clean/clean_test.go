@@ -100,6 +100,30 @@ func TestEvidenceIsCleanedAndKept(t *testing.T) {
 	}
 }
 
+// A key of an evidence map is as much observed text as its values, and
+// PostgreSQL refuses a NUL in a jsonb key just as it does in a value.
+func TestEvidenceMapKeysAreCleaned(t *testing.T) {
+	svc := &oamplat.Service{ID: "1", Type: "http",
+		Attributes: map[string][]string{"Ser\x00ver": {"nginx"}, "X-\xffPowered-By": {"php"}}}
+	if err := Asset(svc); err != nil {
+		t.Fatal(err)
+	}
+	for k := range svc.Attributes {
+		if !utf8.ValidString(k) || strings.ContainsRune(k, 0) {
+			t.Errorf("the key %q was kept", k)
+		}
+	}
+	if got := svc.Attributes["Server"]; len(got) != 1 || got[0] != "nginx" {
+		t.Errorf("the values of the cleaned key are %q", got)
+	}
+	if got := svc.Attributes["X-\uFFFDPowered-By"]; len(got) != 1 || got[0] != "php" {
+		t.Errorf("the values of the repaired key are %q", got)
+	}
+	if len(svc.Attributes) != 2 {
+		t.Errorf("the map holds %d entries", len(svc.Attributes))
+	}
+}
+
 func FuzzAsset(f *testing.F) {
 	f.Add("www.example.com", "https://www.example.com/", "Acme")
 	f.Add("a\x00b", "javascript:1", "\xff\x1b")
@@ -108,12 +132,17 @@ func FuzzAsset(f *testing.F) {
 			t.Errorf("the host name %q was stored", name)
 		}
 		_ = Asset(&oamurl.URL{Raw: raw})
-		svc := &oamplat.Service{ID: "1", Output: text, Attributes: map[string][]string{"k": {text}}}
+		svc := &oamplat.Service{ID: "1", Output: text, Attributes: map[string][]string{text: {text}}}
 		if err := Asset(svc); err != nil {
 			t.Fatal(err)
 		}
 		if !utf8.ValidString(svc.Output) || strings.ContainsRune(svc.Output, 0) || len(svc.Output) > MaxEvidence {
 			t.Errorf("the evidence %q was kept as %q", text, svc.Output)
+		}
+		for k := range svc.Attributes {
+			if !utf8.ValidString(k) || strings.ContainsRune(k, 0) || len(k) > MaxEvidence {
+				t.Errorf("the key %q was kept as %q", text, k)
+			}
 		}
 		if Strict(text) == "" && (!utf8.ValidString(text) || strings.ContainsAny(text, "\x00\x1b")) {
 			t.Errorf("%q passed as a field", text)
