@@ -219,6 +219,12 @@ func value(f reflect.Value, lenient bool) string {
 				return why
 			}
 			if lenient {
+				// a key is text a server sent too: it is kept as evidence
+				// is, under the key it cleans to
+				if c := Evidence(k.String()); c != k.String() {
+					f.SetMapIndex(k, reflect.Value{})
+					k = reflect.ValueOf(c).Convert(f.Type().Key())
+				}
 				f.SetMapIndex(k, e)
 			}
 		}
@@ -243,8 +249,10 @@ func Strict(s string) string {
 	switch {
 	case len(s) > MaxField:
 		return "is too long"
+	// said without the encoding's name: a refusal is counted by its text
+	// with every number in it read as one, which made this "UTF-N"
 	case !utf8.ValidString(s):
-		return "is not valid UTF-8"
+		return "is not valid Unicode text"
 	}
 	for _, r := range s {
 		switch {
@@ -254,7 +262,8 @@ func Strict(s string) string {
 		case r < 0x20 || (r >= 0x7f && r <= 0x9f):
 			return "has a control character"
 		case (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069):
-			return "has a character that turns the text's direction"
+			// no apostrophe: a refusal's count ends its text at a quote
+			return "has a character that turns the direction of the text"
 		}
 	}
 	return ""

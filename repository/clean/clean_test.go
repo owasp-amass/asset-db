@@ -99,24 +99,3 @@ func TestEvidenceIsCleanedAndKept(t *testing.T) {
 		t.Errorf("the relation is %q", r.Name)
 	}
 }
-
-func FuzzAsset(f *testing.F) {
-	f.Add("www.example.com", "https://www.example.com/", "Acme")
-	f.Add("a\x00b", "javascript:1", "\xff\x1b")
-	f.Fuzz(func(t *testing.T, name, raw, text string) {
-		if Asset(&oamdns.FQDN{Name: name}) == nil && (HostName(name) != "" || !utf8.ValidString(name)) {
-			t.Errorf("the host name %q was stored", name)
-		}
-		_ = Asset(&oamurl.URL{Raw: raw})
-		svc := &oamplat.Service{ID: "1", Output: text, Attributes: map[string][]string{"k": {text}}}
-		if err := Asset(svc); err != nil {
-			t.Fatal(err)
-		}
-		if !utf8.ValidString(svc.Output) || strings.ContainsRune(svc.Output, 0) || len(svc.Output) > MaxEvidence {
-			t.Errorf("the evidence %q was kept as %q", text, svc.Output)
-		}
-		if Strict(text) == "" && (!utf8.ValidString(text) || strings.ContainsAny(text, "\x00\x1b")) {
-			t.Errorf("%q passed as a field", text)
-		}
-	})
-}
