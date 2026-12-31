@@ -157,6 +157,9 @@ func postgresDatabase(dsn string, rcfg, wcfg WorkerConfig) (*PostgresRepository,
 	if err := repo.migrate(); err != nil {
 		return nil, err
 	}
+	if err := repo.foldNames(context.Background()); err != nil {
+		return nil, err
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	r, err := NewWorker(ctx, repo.dsn, repo.rcfg)

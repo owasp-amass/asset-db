@@ -61,9 +61,12 @@ func New(dbtype, dsn string) (*NeoRepository, error) {
 		return neo, err
 	}
 
-	// the database must be there before the range keys are read from it
+	// the database must be there before its keys are read
 	neomigrations.CreateDatabase(driver, dbname)
-	return neo, neo.fillRangeKeys(context.Background())
+	if err := neo.fillRangeKeys(context.Background()); err != nil {
+		return neo, err
+	}
+	return neo, neo.foldNames(context.Background())
 }
 
 // DatabaseName returns the name of the database the repository uses; empty

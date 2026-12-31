@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/owasp-amass/asset-db/internal/namekey"
 	"github.com/owasp-amass/asset-db/internal/urlkey"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
@@ -75,6 +76,9 @@ func (r *SqliteRepository) findByContent(ctx context.Context, atype string, sinc
 	reg, ok := contentRegistry[table]
 	if !ok {
 		return nil, fmt.Errorf("no content registry for table %q", table)
+	}
+	if table == "identifier" {
+		filters = namekey.Filters(filters)
 	}
 
 	where, args, err := buildWhere(table, reg, since, filters)

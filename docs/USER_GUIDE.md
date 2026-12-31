@@ -77,6 +77,16 @@ text (a UUID), `scope` and `metadata` are JSON, and SQLite stores times as
 `YYYY-MM-DD HH:MM:SS.SSS` text in UTC. On Neo4j a run is a `CollectionRun`
 node with the same properties and `scope` and `metadata` as JSON strings.
 
+## Names of organizations
+
+An `org_name` or `legal_name` Identifier is one Identifier in any case. Its
+unique ID is stored in small letters, and its ID keeps the name as it was
+written: "Acme Corp" is kept over "ACME CORP" and "acme corp". Writes and
+`FindEntitiesByContent` accept a name in any case. Names stored before, or by
+another tool, get this unique ID when the database is opened, and those that
+differ only in case become one, with the relations, sources and other tags of
+each. Every other type of Identifier keeps its case.
+
 ## Address ranges
 
 `repository.IPRangeReader` finds the stored addresses inside a range

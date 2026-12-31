@@ -5,6 +5,7 @@
 package sqlite3
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -85,6 +86,9 @@ func sqliteDatabase(dsn string) (*SqliteRepository, error) {
 		return nil, err
 	}
 	if err := repo.fillRangeKeys(); err != nil {
+		return nil, err
+	}
+	if err := repo.foldNames(context.Background()); err != nil {
 		return nil, err
 	}
 	return repo, repo.prepareWorkers()

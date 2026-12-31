@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype/zeronull"
+	"github.com/owasp-amass/asset-db/internal/namekey"
 	dbt "github.com/owasp-amass/asset-db/types"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
 )
@@ -53,6 +54,7 @@ func (r *PostgresRepository) upsertIdentifier(ctx context.Context, a *oamgen.Ide
 	if a.Type == "" {
 		return 0, fmt.Errorf("identifier type cannot be empty")
 	}
+	a = namekey.Identifier(a, func(key string) string { return r.storedName(ctx, key) })
 
 	record, err := a.JSON()
 	if err != nil {
@@ -104,7 +106,7 @@ func (r *PostgresRepository) findIdentifiersByContent(ctx context.Context, filte
 		return nil, errors.New("no filters provided")
 	}
 
-	filtersJSON, err := json.Marshal(filters)
+	filtersJSON, err := json.Marshal(namekey.Filters(filters))
 	if err != nil {
 		return nil, err
 	}

@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/owasp-amass/asset-db/internal/namekey"
 	"github.com/owasp-amass/asset-db/types"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
 	_ "modernc.org/sqlite"
@@ -62,6 +63,7 @@ func (r *SqliteRepository) upsertIdentifier(ctx context.Context, a *oamgen.Ident
 	if a.Type == "" {
 		return 0, fmt.Errorf("identifier type cannot be empty")
 	}
+	a = namekey.Identifier(a, func(key string) string { return r.storedName(ctx, key) })
 
 	attrs := identifierAttributes{
 		Status:         a.Status,

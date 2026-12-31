@@ -14,9 +14,11 @@ import (
 
 	"github.com/google/uuid"
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/owasp-amass/asset-db/internal/namekey"
 	"github.com/owasp-amass/asset-db/repository/clean"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"
+	"github.com/owasp-amass/open-asset-model/general"
 )
 
 // CreateEntity implements the Repository interface.
@@ -26,6 +28,11 @@ func (neo *NeoRepository) CreateEntity(ctx context.Context, input *types.Entity)
 	}
 	if err := clean.Asset(input.Asset); err != nil {
 		return nil, err
+	}
+	if id, ok := input.Asset.(*general.Identifier); ok {
+		named := *input
+		named.Asset = namekey.Identifier(id, func(key string) string { return neo.storedName(ctx, key) })
+		input = &named
 	}
 
 	filter, err := defaultContentFilter(input.Asset)
@@ -225,6 +232,9 @@ func (neo *NeoRepository) FindEntityById(ctx context.Context, id string) (*types
 func (neo *NeoRepository) FindEntitiesByContent(ctx context.Context, atype oam.AssetType, since time.Time, limit int, filters types.ContentFilters) ([]*types.Entity, error) {
 	// a query whose RETURN follows ORDER BY is not valid Cypher, and a value
 	// written into the query could change it: both are parameters now
+	if atype == oam.Identifier {
+		filters = namekey.Filters(filters)
+	}
 	query, params, err := entitiesByContentQuery(atype, filters, since, limit)
 	if err != nil {
 		return nil, err
