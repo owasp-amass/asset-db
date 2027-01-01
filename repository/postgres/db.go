@@ -197,14 +197,33 @@ func postgresDatabase(dsn string, rcfg, wcfg WorkerConfig) (*PostgresRepository,
 	return repo, nil
 }
 
+// migrate brings the database up to date. Programs that open it at once take
+// turns, by an advisory lock: the first makes the changes, and the others wait
+// for as long as it takes and find them made. It has a connection of its own,
+// on which the timeouts of applyConnParams are lifted (a change to a large
+// table takes minutes) and with which the lock goes.
 func (pr *PostgresRepository) migrate() error {
-	fs := postgresmigrations.Migrations()
-	migsrc := migrate.EmbedFileSystemMigrationSource{
-		FileSystem: fs,
-		Root:       "/",
+	db, err := sql.Open("pgx", pr.dsn)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	db.SetMaxOpenConns(1)
+
+	for _, stmt := range []string{
+		"SET lock_timeout = 0",
+		"SET statement_timeout = 0",
+		"SELECT pg_advisory_lock(hashtext('asset-db: migrations'))",
+	} {
+		if _, err := db.Exec(stmt); err != nil {
+			return err
+		}
 	}
 
-	_, err := migrate.Exec(pr.DB, "postgres", migsrc, migrate.Up)
+	_, err = migrate.Exec(db, "postgres", migrate.EmbedFileSystemMigrationSource{
+		FileSystem: postgresmigrations.Migrations(),
+		Root:       "/",
+	}, migrate.Up)
 	return err
 }
 

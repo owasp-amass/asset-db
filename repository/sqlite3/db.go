@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	sqlitemigrations "github.com/owasp-amass/asset-db/migrations/sqlite3"
@@ -82,16 +83,45 @@ func sqliteDatabase(dsn string) (*SqliteRepository, error) {
 		dbtype: SQLite,
 	}
 
-	if err := repo.migrate(); err != nil {
-		return nil, err
-	}
-	if err := repo.fillRangeKeys(); err != nil {
-		return nil, err
-	}
-	if err := repo.foldNames(context.Background()); err != nil {
+	if err := repo.bringUpToDate(); err != nil {
 		return nil, err
 	}
 	return repo, repo.prepareWorkers()
+}
+
+// updateWait bounds how long a program waits for another one to bring the
+// database up to date.
+const updateWait = 10 * time.Minute
+
+// bringUpToDate makes the changes the database needs. Programs that open it at
+// once make them one at a time: SQLite has no lock to wait on for all of them,
+// so a program whose change was refused because another one was writing, or
+// had made it first, looks again at what is left to do.
+func (r *SqliteRepository) bringUpToDate() error {
+	for deadline := time.Now().Add(updateWait); ; time.Sleep(50 * time.Millisecond) {
+		before := r.migrationsApplied()
+		err := r.migrate()
+		if err == nil {
+			err = r.fillRangeKeys()
+		}
+		if err == nil {
+			err = r.foldNames(context.Background())
+		}
+		if err == nil || time.Now().After(deadline) {
+			return err
+		}
+		if !strings.Contains(err.Error(), "database is locked") && r.migrationsApplied() == before {
+			return err
+		}
+	}
+}
+
+// migrationsApplied is how many migrations the database has had, none when
+// it is new.
+func (r *SqliteRepository) migrationsApplied() int {
+	var n int
+	_ = r.DB.QueryRow(`SELECT count(*) FROM gorp_migrations`).Scan(&n)
+	return n
 }
 
 func (r *SqliteRepository) migrate() error {
