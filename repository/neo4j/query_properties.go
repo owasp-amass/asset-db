@@ -95,10 +95,10 @@ func propertyPropsMap(prop oam.Property) (map[string]interface{}, error) {
 		m["confidence"] = v.Confidence
 	case *platform.VulnProperty:
 		m["vuln_id"] = v.ID
-		m["desc"] = v.Description
+		m["description"] = v.Description
 		m["category"] = v.Category
-		m["enum"] = v.Enumeration
-		m["ref"] = v.Reference
+		m["enumeration"] = v.Enumeration
+		m["reference"] = v.Reference
 		m["data_source"] = v.DataSource
 		m["source"] = v.Source
 	case *url.HTTPResponseProperty:

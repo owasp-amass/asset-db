@@ -27,6 +27,9 @@ var renamedNodes = []string{
 		"n.updated_date = coalesce(n.update_date, '') REMOVE n.creation_date, n.update_date",
 	// a Global Location Number is an Identifier, not part of an address
 	"MATCH (n:StreetAddress) WHERE n.gln IS NOT NULL REMOVE n.gln",
+	// a vulnerability's fields have their full names
+	"MATCH (n:VulnProperty) WHERE n.description IS NULL SET n.description = coalesce(n.desc, ''), " +
+		"n.enumeration = coalesce(n.enum, ''), n.reference = coalesce(n.ref, '') REMOVE n.desc, n.enum, n.ref",
 }
 
 // renamedRelation is a relationship type an earlier Open Asset Model used,

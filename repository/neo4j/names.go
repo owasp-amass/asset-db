@@ -129,7 +129,8 @@ func moveRelationships(rtype string) []string {
 
 // tagIdentityFields are the properties that tell the tags of one owner apart
 // (tagIdentity), whatever their type.
-var tagIdentityFields = []string{"ttype", "name", "property_name", "property_value", "data", "vuln_id", "desc", "source"}
+var tagIdentityFields = []string{"ttype", "name", "property_name", "property_value", "data", "vuln_id",
+	"description", "source"}
 
 // oneOfEachTag follows a match of tags t. Of those that are the same tag on
 // the same owner it keeps the one seen last, first seen when the earliest

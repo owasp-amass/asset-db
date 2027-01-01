@@ -135,7 +135,7 @@ func nodeToVulnProperty(node neo4jdb.Node) (*platform.VulnProperty, error) {
 		return nil, err
 	}
 
-	desc, err := neo4jdb.GetProperty[string](node, "desc")
+	desc, err := neo4jdb.GetProperty[string](node, "description")
 	if err != nil {
 		return nil, err
 	}
@@ -145,12 +145,12 @@ func nodeToVulnProperty(node neo4jdb.Node) (*platform.VulnProperty, error) {
 		return nil, err
 	}
 
-	enum, err := neo4jdb.GetProperty[string](node, "enum")
+	enum, err := neo4jdb.GetProperty[string](node, "enumeration")
 	if err != nil {
 		return nil, err
 	}
 
-	ref, err := neo4jdb.GetProperty[string](node, "ref")
+	ref, err := neo4jdb.GetProperty[string](node, "reference")
 	if err != nil {
 		return nil, err
 	}

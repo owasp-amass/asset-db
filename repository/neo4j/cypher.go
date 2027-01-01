@@ -197,7 +197,7 @@ func tagIdentity(prop oam.Property) (map[string]any, error) {
 	case *general.SourceProperty:
 		return map[string]any{"name": v.Source}, nil
 	case *platform.VulnProperty:
-		return map[string]any{"vuln_id": v.ID, "desc": v.Description, "source": v.Source}, nil
+		return map[string]any{"vuln_id": v.ID, "description": v.Description, "source": v.Source}, nil
 	case *url.HTTPResponseProperty:
 		return map[string]any{"property_name": v.Name(), "property_value": v.Value(), "source": v.Source}, nil
 	case nil:
