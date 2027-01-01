@@ -252,26 +252,9 @@ WHERE et.entity_id = :entity_id`
 			return nil, err
 		}
 
-		tag := &dbt.EntityTag{
-			ID:     strconv.FormatInt(tid, 10),
-			Entity: &dbt.Entity{ID: strconv.FormatInt(eid, 10)},
-		}
-
-		prop, err := extractOAMProperty(ttype, json.RawMessage(content))
+		tag, err := entityTagOfRow(eid, tid, c, u, ttype, content)
 		if err != nil {
 			return nil, err
-		}
-		tag.Property = prop
-
-		if c, err := parseTimestamp(c); err != nil {
-			return nil, err
-		} else {
-			tag.CreatedAt = c.In(time.UTC).Local()
-		}
-		if u, err := parseTimestamp(u); err != nil {
-			return nil, err
-		} else {
-			tag.LastSeen = u.In(time.UTC).Local()
 		}
 
 		out = append(out, tag)
@@ -281,4 +264,28 @@ WHERE et.entity_id = :entity_id`
 		return nil, errors.New("no tags found for entity")
 	}
 	return out, nil
+}
+
+// entityTagOfRow is the tag a stored row holds.
+func entityTagOfRow(eid, tid int64, created, updated, ttype, content string) (*dbt.EntityTag, error) {
+	prop, err := extractOAMProperty(ttype, json.RawMessage(content))
+	if err != nil {
+		return nil, err
+	}
+	c, err := parseTimestamp(created)
+	if err != nil {
+		return nil, err
+	}
+	u, err := parseTimestamp(updated)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dbt.EntityTag{
+		ID:        strconv.FormatInt(tid, 10),
+		CreatedAt: c.In(time.UTC).Local(),
+		LastSeen:  u.In(time.UTC).Local(),
+		Property:  prop,
+		Entity:    &dbt.Entity{ID: strconv.FormatInt(eid, 10)},
+	}, nil
 }

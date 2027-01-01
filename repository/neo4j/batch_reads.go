@@ -8,10 +8,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
 	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	"github.com/owasp-amass/asset-db/internal/urlkey"
 	"github.com/owasp-amass/asset-db/types"
 )
 
@@ -35,12 +38,31 @@ func (neo *NeoRepository) FindEntitiesByIds(ctx context.Context, ids []string) (
 		return nil, nil
 	}
 
+	found, err := neo.entitiesWhere(ctx, "MATCH (a:Entity) WHERE a.entity_id IN $ids RETURN a", map[string]any{"ids": ids})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]*types.Entity, 0, len(found))
+	for _, id := range ids {
+		if e, ok := found[id]; ok {
+			out = append(out, e)
+		}
+	}
+
+	return out, nil
+}
+
+// entitiesWhere runs a query that returns entity nodes as a, and gives them
+// by entity ID.
+func (neo *NeoRepository) entitiesWhere(ctx context.Context, query string,
+	params map[string]any) (map[string]*types.Entity, error) {
 	tctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
 	result, err := neo4jdb.ExecuteQuery(tctx, neo.DB,
-		"MATCH (a:Entity) WHERE a.entity_id IN $ids RETURN a",
-		map[string]any{"ids": ids},
+		query,
+		params,
 		neo4jdb.EagerResultTransformer,
 		neo4jdb.ExecuteQueryWithDatabase(neo.dbname),
 	)
@@ -66,14 +88,33 @@ func (neo *NeoRepository) FindEntitiesByIds(ctx context.Context, ids []string) (
 		found[e.ID] = e
 	}
 
-	out := make([]*types.Entity, 0, len(found))
-	for _, id := range ids {
-		if e, ok := found[id]; ok {
-			out = append(out, e)
-		}
+	return found, nil
+}
+
+// FindEntitiesByURLs returns the URL entities stored for urls, in no set
+// order. A URL that is not stored is left out.
+func (neo *NeoRepository) FindEntitiesByURLs(ctx context.Context, urls []string) ([]*types.Entity, error) {
+	if neo == nil || neo.DB == nil {
+		return nil, errors.New("missing Neo4j repository")
+	}
+	if len(urls) > MaxEntitiesByIds {
+		return nil, fmt.Errorf("at most %d URLs may be read at once", MaxEntitiesByIds)
+	}
+	if len(urls) == 0 {
+		return nil, nil
 	}
 
-	return out, nil
+	keys := make([]string, 0, len(urls))
+	for _, u := range urls {
+		keys = append(keys, urlkey.Key(u))
+	}
+
+	found, err := neo.entitiesWhere(ctx, "MATCH (a:Entity:URL) WHERE a.url IN $urls RETURN a", map[string]any{"urls": keys})
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.Collect(maps.Values(found)), nil
 }
 
 // ReadEdgesPerLabel reads an entity's edges in one direction with up to

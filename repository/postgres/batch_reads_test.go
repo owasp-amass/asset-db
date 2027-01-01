@@ -16,6 +16,7 @@ import (
 	oamdns "github.com/owasp-amass/open-asset-model/dns"
 	oamgen "github.com/owasp-amass/open-asset-model/general"
 	oamnet "github.com/owasp-amass/open-asset-model/network"
+	oamurl "github.com/owasp-amass/open-asset-model/url"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -161,6 +162,65 @@ func TestPostgresBatchReads(t *testing.T) {
 
 		_, _, err = db.ReadEdgesForEntities(ctx, ids, "both", time.Time{}, 5)
 		assert.Error(t, err, "both directions at once are refused")
+	})
+
+	t.Run("tags for entities", func(t *testing.T) {
+		for _, value := range []string{"one", "two", "three"} {
+			_, err := db.CreateEntityProperty(ctx, root, &oamgen.SimpleProperty{PropertyName: "batch", PropertyValue: value})
+			assert.NoError(t, err, "tagging the root with %s", value)
+		}
+		_, err := db.CreateEntityProperty(ctx, ip, &oamgen.SourceProperty{Source: "DNS", Confidence: 80})
+		assert.NoError(t, err, "tagging the IP address")
+
+		out, err := db.ReadTagsForEntities(ctx, []string{children[0].ID, ip.ID, "987654321", root.ID})
+		assert.NoError(t, err, "reading the tags of several entities")
+		assert.Len(t, out, 2, "an entity without tags and an ID with no entity are absent")
+
+		// Each entity's tags are what FindEntityTags returns for it alone.
+		for _, e := range []*dbt.Entity{root, ip} {
+			alone, err := db.FindEntityTags(ctx, e, time.Time{})
+			assert.NoError(t, err, "reading the tags of %s alone", e.ID)
+			assert.ElementsMatch(t, alone, out[e.ID], "the tags of %s match FindEntityTags", e.ID)
+			for i, tag := range out[e.ID] {
+				if i > 0 {
+					assert.False(t, tag.LastSeen.After(out[e.ID][i-1].LastSeen), "the most recently seen tag is first")
+				}
+			}
+		}
+
+		none, err := db.ReadTagsForEntities(ctx, nil)
+		assert.NoError(t, err, "reading the tags of no entities")
+		assert.Empty(t, none, "no IDs read no tags")
+
+		_, err = db.ReadTagsForEntities(ctx, []string{"not-a-number"})
+		assert.Error(t, err, "an invalid ID is refused")
+		_, err = db.ReadTagsForEntities(ctx, make([]string, MaxEntitiesByIds+1))
+		assert.Error(t, err, "more IDs than one read takes are refused")
+	})
+
+	t.Run("entities by URLs", func(t *testing.T) {
+		for host, raw := range map[string]string{"batch.example": "https://batch.example/Reports",
+			"h0.batch.example": "https://h0.batch.example/"} {
+			_, err := db.CreateAsset(ctx, &oamurl.URL{Raw: raw, Scheme: "https", Host: host})
+			assert.NoError(t, err, "storing %s", raw)
+		}
+
+		// the host is matched without case, the path as written
+		ents, err := db.FindEntitiesByURLs(ctx, []string{"https://BATCH.example/Reports", "https://h0.batch.example/",
+			"https://batch.example/reports", "https://h1.batch.example/"})
+		assert.NoError(t, err, "finding entities by URL")
+		var got []string
+		for _, e := range ents {
+			got = append(got, e.Asset.(*oamurl.URL).Raw)
+		}
+		assert.ElementsMatch(t, []string{"https://batch.example/Reports", "https://h0.batch.example/"}, got,
+			"each stored URL is found, and no other")
+
+		none, err := db.FindEntitiesByURLs(ctx, nil)
+		assert.NoError(t, err, "finding no URLs")
+		assert.Empty(t, none, "no URLs find no entities")
+		_, err = db.FindEntitiesByURLs(ctx, make([]string, MaxEntitiesByIds+1))
+		assert.Error(t, err, "more URLs than one read takes are refused")
 	})
 }
 

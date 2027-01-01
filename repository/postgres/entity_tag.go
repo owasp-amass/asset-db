@@ -130,16 +130,7 @@ func (r *PostgresRepository) tagsForEntity(ctx context.Context, eid int64, since
 			if err := rows.Scan(&tid, &c, &u, &ttype, &content); err != nil {
 				continue
 			}
-
-			tag := &dbt.EntityTag{
-				ID:        strconv.FormatInt(tid, 10),
-				CreatedAt: c.In(time.UTC).Local(),
-				LastSeen:  u.In(time.UTC).Local(),
-				Entity:    &dbt.Entity{ID: strconv.FormatInt(eid, 10)},
-			}
-
-			if prop, err := extractOAMProperty(ttype, json.RawMessage(content)); err == nil {
-				tag.Property = prop
+			if tag := entityTagOfRow(eid, tid, c, u, ttype, content); tag != nil {
 				out = append(out, tag)
 			}
 		}
@@ -155,6 +146,23 @@ func (r *PostgresRepository) tagsForEntity(ctx context.Context, eid int64, since
 		return nil, errors.New("no tags found for entity")
 	}
 	return out, nil
+}
+
+// entityTagOfRow is the tag a stored row holds, or nil when its content is not
+// a property the model has.
+func entityTagOfRow(eid, tid int64, created, updated time.Time, ttype, content string) *dbt.EntityTag {
+	prop, err := extractOAMProperty(ttype, json.RawMessage(content))
+	if err != nil {
+		return nil
+	}
+
+	return &dbt.EntityTag{
+		ID:        strconv.FormatInt(tid, 10),
+		CreatedAt: created.In(time.UTC).Local(),
+		LastSeen:  updated.In(time.UTC).Local(),
+		Property:  prop,
+		Entity:    &dbt.Entity{ID: strconv.FormatInt(eid, 10)},
+	}
 }
 
 // removeEntityTag deletes a specific tag from an entity.

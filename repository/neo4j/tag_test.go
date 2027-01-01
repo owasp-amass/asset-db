@@ -15,6 +15,7 @@ import (
 	oam "github.com/owasp-amass/open-asset-model"
 	"github.com/owasp-amass/open-asset-model/dns"
 	"github.com/owasp-amass/open-asset-model/general"
+	"github.com/owasp-amass/open-asset-model/url"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -86,6 +87,58 @@ func TestEntityTag(t *testing.T) {
 
 	_, err = store.FindEntityTagById(ctx, ct3.ID)
 	assert.Error(t, err)
+}
+
+// TestReadTagsForEntities reads several entities' tags at once, as
+// FindEntityTags reads each one's.
+func TestReadTagsForEntities(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tagged, err := store.CreateAsset(ctx, &dns.FQDN{Name: "tagged.example"})
+	assert.NoError(t, err)
+	other, err := store.CreateAsset(ctx, &dns.FQDN{Name: "other.example"})
+	assert.NoError(t, err)
+	bare, err := store.CreateAsset(ctx, &dns.FQDN{Name: "bare.example"})
+	assert.NoError(t, err)
+
+	for _, value := range []string{"one", "two"} {
+		_, err = store.CreateEntityProperty(ctx, tagged, &general.SimpleProperty{PropertyName: "batch", PropertyValue: value})
+		assert.NoError(t, err)
+	}
+	_, err = store.CreateEntityProperty(ctx, other, &general.SourceProperty{Source: "DNS", Confidence: 80})
+	assert.NoError(t, err)
+
+	out, err := store.ReadTagsForEntities(ctx, []string{tagged.ID, bare.ID, other.ID, "no-such-entity"})
+	assert.NoError(t, err)
+	assert.Len(t, out, 2, "an entity without tags and an ID with no entity are absent")
+	for _, e := range []*types.Entity{tagged, other} {
+		alone, err := store.FindEntityTags(ctx, e, time.Time{})
+		assert.NoError(t, err)
+		assert.ElementsMatch(t, alone, out[e.ID])
+	}
+
+	_, err = store.ReadTagsForEntities(ctx, make([]string, MaxEntitiesByIds+1))
+	assert.Error(t, err, "more IDs than one read takes are refused")
+}
+
+// TestFindEntitiesByURLs finds the stored ones of several URLs at once.
+func TestFindEntitiesByURLs(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	stored, err := store.CreateAsset(ctx, &url.URL{Raw: "https://batch.example/Reports", Scheme: "https",
+		Host: "batch.example", Path: "/Reports"})
+	assert.NoError(t, err)
+
+	ents, err := store.FindEntitiesByURLs(ctx, []string{"https://BATCH.example/Reports", "https://batch.example/reports"})
+	assert.NoError(t, err)
+	if assert.Len(t, ents, 1, "the host is matched without case, the path as written") {
+		assert.Equal(t, stored.ID, ents[0].ID)
+	}
+
+	_, err = store.FindEntitiesByURLs(ctx, make([]string, MaxEntitiesByIds+1))
+	assert.Error(t, err, "more URLs than one read takes are refused")
 }
 
 func TestEdgeTag(t *testing.T) {
