@@ -169,7 +169,7 @@ func TestPostgresBatchReads(t *testing.T) {
 			_, err := db.CreateEntityProperty(ctx, root, &oamgen.SimpleProperty{PropertyName: "batch", PropertyValue: value})
 			assert.NoError(t, err, "tagging the root with %s", value)
 		}
-		_, err := db.CreateEntityProperty(ctx, ip, &oamgen.SourceProperty{Source: "DNS", Confidence: 80})
+		_, err := db.CreateEntityProperty(ctx, ip, &oamgen.SourceProperty{DataSource: "DNS", Confidence: 80})
 		assert.NoError(t, err, "tagging the IP address")
 
 		out, err := db.ReadTagsForEntities(ctx, []string{children[0].ID, ip.ID, "987654321", root.ID})

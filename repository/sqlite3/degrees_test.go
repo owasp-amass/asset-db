@@ -99,15 +99,15 @@ func TestSQLiteDegreeHistogramWhere(t *testing.T) {
 	link(urls[0], title)
 	link(urls[1], title)
 
-	h, err := db.DegreeHistogramWhere(ctx, "in", "fingerprint", oam.Identifier, "id_type", "degree_favicon")
+	h, err := db.DegreeHistogramWhere(ctx, "in", "fingerprint", oam.Identifier, "type", "degree_favicon")
 	require.NoError(t, err)
 	assert.Equal(t, dbt.DegreeHistogram{3: 1, 1: 1}, h)
-	h, err = db.DegreeHistogramWhere(ctx, "in", "fingerprint", oam.Identifier, "id_type", "degree_title")
+	h, err = db.DegreeHistogramWhere(ctx, "in", "fingerprint", oam.Identifier, "type", "degree_title")
 	require.NoError(t, err)
 	assert.Equal(t, dbt.DegreeHistogram{2: 1}, h)
 
 	_, err = db.DegreeHistogramWhere(ctx, "in", "fingerprint", oam.Identifier, "x') OR 1=1 --", "v")
 	assert.Error(t, err, "an attribute key that is not an identifier")
-	_, err = db.DegreeHistogramWhere(ctx, "in", "fingerprint", oam.Identifier, "id_type", "")
+	_, err = db.DegreeHistogramWhere(ctx, "in", "fingerprint", oam.Identifier, "type", "")
 	assert.Error(t, err, "an empty value")
 }

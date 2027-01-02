@@ -132,13 +132,13 @@ func TestFindEntitiesByContentForAccount(t *testing.T) {
 	assert.Len(t, ents, 1, "Expected to find exactly one entity by content for the account")
 
 	ents, err = db.FindEntitiesByContent(ctx, oam.Account, before, 0, dbt.ContentFilters{
-		"account_type": string(atype),
+		"type": string(atype),
 	})
 	assert.NoError(t, err, "Failed to find entities by content for the account")
 	assert.Len(t, ents, 1, "Expected to find exactly one entity by content for the account")
 
 	ents, err = db.FindEntitiesByContent(ctx, oam.Account, time.Time{}, 0, dbt.ContentFilters{
-		"account_number": number,
+		"number": number,
 	})
 	assert.NoError(t, err, "Failed to find entities by content for the account")
 	assert.Len(t, ents, 1, "Expected to find exactly one entity by content for the account")

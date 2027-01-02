@@ -78,7 +78,7 @@ func (r *SqliteRepository) upsertPerson(ctx context.Context, a *people.Person) (
 		Args: []any{
 			sql.Named("unique_id", a.ID),
 			sql.Named("full_name", a.FullName),
-			sql.Named("first_name", a.FirstName),
+			sql.Named("first_name", a.GivenName),
 			sql.Named("family_name", a.FamilyName),
 			sql.Named("attrs", string(attrsJSON)),
 		},
@@ -129,7 +129,7 @@ func (r *SqliteRepository) fetchPersonByRowID(ctx context.Context, eid, rowID in
 	var a people.Person
 	var c, u, attrsJSON string
 	if err := result.Row.Scan(&row_id, &c, &u, &a.FullName,
-		&a.ID, &a.FirstName, &a.FamilyName, &attrsJSON); err != nil {
+		&a.ID, &a.GivenName, &a.FamilyName, &attrsJSON); err != nil {
 		return nil, err
 	}
 

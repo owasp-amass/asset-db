@@ -30,6 +30,24 @@ var renamedNodes = []string{
 	// a vulnerability's fields have their full names
 	"MATCH (n:VulnProperty) WHERE n.description IS NULL SET n.description = coalesce(n.desc, ''), " +
 		"n.enumeration = coalesce(n.enum, ''), n.reference = coalesce(n.ref, '') REMOVE n.desc, n.enum, n.ref",
+	// a field does not repeat its type's name
+	"MATCH (n:Account) WHERE n.account_type IS NOT NULL SET n.type = n.account_type, " +
+		"n.number = n.account_number REMOVE n.account_type, n.account_number",
+	"MATCH (n:FundsTransfer) WHERE n.transfer_method IS NOT NULL SET n.method = n.transfer_method REMOVE n.transfer_method",
+	"MATCH (n:Identifier) WHERE n.id_type IS NOT NULL SET n.type = n.id_type REMOVE n.id_type",
+	"DROP INDEX product_range_index_name IF EXISTS",
+	"MATCH (n:Product) WHERE n.product_name IS NOT NULL SET n.name = n.product_name, n.type = n.product_type " +
+		"REMOVE n.product_name, n.product_type",
+	"MATCH (n:Service) WHERE n.service_type IS NOT NULL SET n.type = n.service_type REMOVE n.service_type",
+	// the names that were shortened, or told apart from family_name as first
+	"MATCH (n:Person) WHERE n.first_name IS NOT NULL SET n.given_name = n.first_name REMOVE n.first_name",
+	"MATCH (n:Phone) WHERE n.ext IS NOT NULL OR n.country_abbrev IS NOT NULL SET n.extension = n.ext, " +
+		"n.country = n.country_abbrev REMOVE n.ext, n.country_abbrev",
+	"MATCH (n:TLSCertificate) WHERE n.ext_key_usage IS NOT NULL SET n.extended_key_usage = n.ext_key_usage " +
+		"REMOVE n.ext_key_usage",
+	// a status code is no status, and a port is port in every relation
+	"MATCH (n:HTTPResponseProperty) WHERE n.status IS NOT NULL SET n.status_code = n.status REMOVE n.status",
+	"MATCH ()-[r:PORT]->() WHERE r.port_number IS NOT NULL SET r.port = r.port_number REMOVE r.port_number",
 }
 
 // renamedRelation is a relationship type an earlier Open Asset Model used,

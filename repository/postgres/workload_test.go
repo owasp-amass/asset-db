@@ -47,7 +47,7 @@ func TestEngineWorkload(t *testing.T) {
 	defer func() { _ = repo.Close() }()
 
 	ctx := context.Background()
-	src := &general.SourceProperty{Source: "workload", Confidence: 100}
+	src := &general.SourceProperty{DataSource: "workload", Confidence: 100}
 	since := time.Now().Add(-time.Hour)
 	lat := newLatencies()
 

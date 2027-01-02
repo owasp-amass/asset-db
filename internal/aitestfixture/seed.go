@@ -278,7 +278,7 @@ func Seed(ctx context.Context, db Writer, f Fixture) (Report, error) {
 
 		var property oam.Property
 		if p.Kind == "source" {
-			property = &general.SourceProperty{Source: p.Name, Confidence: p.Confidence}
+			property = &general.SourceProperty{DataSource: p.Name, Confidence: p.Confidence}
 		} else {
 			property = &general.SimpleProperty{PropertyName: p.Name, PropertyValue: p.Value}
 		}

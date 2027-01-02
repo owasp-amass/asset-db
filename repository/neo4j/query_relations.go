@@ -33,7 +33,7 @@ func edgePropsMap(edge *types.Edge) (map[string]interface{}, error) {
 		m["header_class"] = v.Header.Class
 		m["header_ttl"] = v.Header.TTL
 	case *general.PortRelation:
-		m["port_number"] = v.PortNumber
+		m["port"] = v.Port
 		m["protocol"] = v.Protocol
 	case *dns.PrefDNSRelation:
 		m["header_rrtype"] = v.Header.RRType

@@ -35,17 +35,17 @@ func TestTagsPerSource(t *testing.T) {
 	ids := map[string]string{}
 	for _, src := range []string{"HTTP-Probes", "Crawler", ""} {
 		tag, err := db.CreateEntityProperty(ctx, host, &oamgen.SimpleProperty{PropertyName: "title",
-			PropertyValue: "Acme", Source: src})
+			PropertyValue: "Acme", DataSource: src})
 		require.NoError(t, err)
 		ids[src] = tag.ID
 		p, ok := tag.Property.(*oamgen.SimpleProperty)
 		require.True(t, ok)
-		assert.Equal(t, src, p.Source)
+		assert.Equal(t, src, p.DataSource)
 	}
 	assert.Len(t, map[string]bool{ids["HTTP-Probes"]: true, ids["Crawler"]: true, ids[""]: true}, 3)
 
 	again, err := db.CreateEntityProperty(ctx, host, &oamgen.SimpleProperty{PropertyName: "title",
-		PropertyValue: "Acme", Source: "HTTP-Probes"})
+		PropertyValue: "Acme", DataSource: "HTTP-Probes"})
 	require.NoError(t, err)
 	assert.Equal(t, ids["HTTP-Probes"], again.ID)
 
@@ -55,25 +55,25 @@ func TestTagsPerSource(t *testing.T) {
 
 	// a vulnerability keeps its data source apart from its collector
 	vuln, err := db.CreateEntityProperty(ctx, host, &oamplat.VulnProperty{ID: "CVE-2019-00001",
-		Description: "x", DataSource: "NVD", Source: "Vulnerable-Software"})
+		Description: "x", ReportedBy: "NVD", DataSource: "Vulnerable-Software"})
 	require.NoError(t, err)
 	v, ok := vuln.Property.(*oamplat.VulnProperty)
 	require.True(t, ok)
-	assert.Equal(t, "NVD", v.DataSource)
-	assert.Equal(t, "Vulnerable-Software", v.Source)
+	assert.Equal(t, "NVD", v.ReportedBy)
+	assert.Equal(t, "Vulnerable-Software", v.DataSource)
 
 	// and an edge's tags the same way
 	edge, err := db.CreateEdge(ctx, &dbt.Edge{Relation: &oamgen.SimpleRelation{Name: "node"},
 		FromEntity: host, ToEntity: other})
 	require.NoError(t, err)
 	a, err := db.CreateEdgeProperty(ctx, edge, &oamgen.SimpleProperty{PropertyName: "seen", PropertyValue: "yes",
-		Source: "DNS"})
+		DataSource: "DNS"})
 	require.NoError(t, err)
 	b, err := db.CreateEdgeProperty(ctx, edge, &oamgen.SimpleProperty{PropertyName: "seen", PropertyValue: "yes",
-		Source: "Crawler"})
+		DataSource: "Crawler"})
 	require.NoError(t, err)
 	c, err := db.CreateEdgeProperty(ctx, edge, &oamgen.SimpleProperty{PropertyName: "seen", PropertyValue: "yes",
-		Source: "DNS"})
+		DataSource: "DNS"})
 	require.NoError(t, err)
 	assert.NotEqual(t, a.ID, b.ID)
 	assert.Equal(t, a.ID, c.ID)

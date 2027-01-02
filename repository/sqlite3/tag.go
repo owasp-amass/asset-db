@@ -74,15 +74,15 @@ func storedValue(property oam.Property) string {
 	return property.Value()
 }
 
-// tagSource is the collector a property names (its "source"), which is part
+// tagSource is the collector a property names (its "data_source"), which is part
 // of a tag's identity: the same name and value from two collectors are two
-// tags (migration 017). It is "" for a property that names none.
+// tags (migrations 017 and 020). It is "" for a property that names none.
 func tagSource(content string) string {
 	var p struct {
-		Source string `json:"source"`
+		DataSource string `json:"data_source"`
 	}
 	if err := json.Unmarshal([]byte(content), &p); err != nil {
 		return ""
 	}
-	return p.Source
+	return p.DataSource
 }

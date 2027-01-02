@@ -159,7 +159,7 @@ func nodeToPerson(node neo4jdb.Node) (*people.Person, error) {
 		return nil, err
 	}
 
-	first, err := neo4jdb.GetProperty[string](node, "first_name")
+	first, err := neo4jdb.GetProperty[string](node, "given_name")
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +187,7 @@ func nodeToPerson(node neo4jdb.Node) (*people.Person, error) {
 	return &people.Person{
 		ID:         id,
 		FullName:   full,
-		FirstName:  first,
+		GivenName:  first,
 		MiddleName: middle,
 		FamilyName: family,
 		BirthDate:  birth,
@@ -211,7 +211,7 @@ func nodeToPhone(node neo4jdb.Node) (*contact.Phone, error) {
 		return nil, err
 	}
 
-	abbrev, err := neo4jdb.GetProperty[string](node, "country_abbrev")
+	abbrev, err := neo4jdb.GetProperty[string](node, "country")
 	if err != nil {
 		return nil, err
 	}
@@ -222,17 +222,17 @@ func nodeToPhone(node neo4jdb.Node) (*contact.Phone, error) {
 	}
 	cc := int(code)
 
-	ext, err := neo4jdb.GetProperty[string](node, "ext")
+	ext, err := neo4jdb.GetProperty[string](node, "extension")
 	if err != nil {
 		return nil, err
 	}
 
 	return &contact.Phone{
-		Type:          ptype,
-		Raw:           raw,
-		E164:          e164,
-		CountryAbbrev: abbrev,
-		CountryCode:   cc,
-		Ext:           ext,
+		Type:        ptype,
+		Raw:         raw,
+		E164:        e164,
+		Country:     abbrev,
+		CountryCode: cc,
+		Extension:   ext,
 	}, nil
 }

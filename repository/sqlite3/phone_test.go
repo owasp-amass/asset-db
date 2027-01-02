@@ -35,12 +35,12 @@ func TestCreateAssetForPhone(t *testing.T) {
 	ext := ""
 
 	phone, err := db.CreateAsset(ctx, &oamcon.Phone{
-		Type:          ptype,
-		Raw:           number,
-		E164:          e164,
-		CountryAbbrev: ca,
-		CountryCode:   cc,
-		Ext:           ext,
+		Type:        ptype,
+		Raw:         number,
+		E164:        e164,
+		Country:     ca,
+		CountryCode: cc,
+		Extension:   ext,
 	})
 	assert.NoError(t, err, "Failed to create asset for the Phone")
 	assert.NotNil(t, phone, "Entity for the Phone should not be nil")
@@ -66,9 +66,9 @@ func TestCreateAssetForPhone(t *testing.T) {
 	assert.Equal(t, phone2.Type, ptype, "Phone found by content does not have matching type")
 	assert.Equal(t, phone2.Raw, number, "Phone found by content does not have matching raw number")
 	assert.Equal(t, phone2.E164, e164, "Phone found by content does not have matching E164 number")
-	assert.Equal(t, phone2.CountryAbbrev, ca, "Phone found by content does not have matching country abbreviation")
+	assert.Equal(t, phone2.Country, ca, "Phone found by content does not have matching country abbreviation")
 	assert.Equal(t, phone2.CountryCode, cc, "Phone found by content does not have matching country code")
-	assert.Equal(t, phone2.Ext, ext, "Phone found by content does not have matching extension")
+	assert.Equal(t, phone2.Extension, ext, "Phone found by content does not have matching extension")
 
 	err = db.DeleteEntity(ctx, phone.ID)
 	assert.NoError(t, err, "Failed to delete entity by ID for the Phone")
@@ -96,12 +96,12 @@ func TestFindEntitiesByContentForPhone(t *testing.T) {
 	ext := ""
 
 	phone, err := db.CreateAsset(ctx, &oamcon.Phone{
-		Type:          ptype,
-		Raw:           number,
-		E164:          e164,
-		CountryAbbrev: ca,
-		CountryCode:   cc,
-		Ext:           ext,
+		Type:        ptype,
+		Raw:         number,
+		E164:        e164,
+		Country:     ca,
+		CountryCode: cc,
+		Extension:   ext,
 	})
 	assert.NoError(t, err, "Failed to create asset for the Phone")
 	assert.NotNil(t, phone, "Entity for the Phone should not be nil")
@@ -126,9 +126,9 @@ func TestFindEntitiesByContentForPhone(t *testing.T) {
 	assert.Equal(t, phone2.Type, ptype, "Phone found by content does not have matching type")
 	assert.Equal(t, phone2.Raw, number, "Phone found by content does not have matching raw number")
 	assert.Equal(t, phone2.E164, e164, "Phone found by content does not have matching E164 number")
-	assert.Equal(t, phone2.CountryAbbrev, ca, "Phone found by content does not have matching country abbreviation")
+	assert.Equal(t, phone2.Country, ca, "Phone found by content does not have matching country abbreviation")
 	assert.Equal(t, phone2.CountryCode, cc, "Phone found by content does not have matching country code")
-	assert.Equal(t, phone2.Ext, ext, "Phone found by content does not have matching extension")
+	assert.Equal(t, phone2.Extension, ext, "Phone found by content does not have matching extension")
 
 	ents, err = db.FindEntitiesByContent(ctx, oam.Phone, before, 0, dbt.ContentFilters{
 		"e164": e164,

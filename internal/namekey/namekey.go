@@ -63,7 +63,7 @@ func mixed(name string) bool {
 // changed.
 func Filters(filters types.ContentFilters) types.ContentFilters {
 	out := maps.Clone(filters)
-	idType, _ := out["id_type"].(string)
+	idType, _ := out["type"].(string)
 	if name, ok := out["id"].(string); ok && slices.Contains(nameTypes, idType) {
 		if _, both := out["unique_id"]; !both {
 			out["unique_id"] = Key(idType, name)

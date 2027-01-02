@@ -26,7 +26,7 @@ type DegreeReader interface {
 	DegreeHistograms(ctx context.Context, direction string, labels []string) (map[string]types.DegreeHistogram, error)
 	// DegreeHistogramWhere is one label's histogram, counting only entities of
 	// atype whose stored attribute key equals value: the fingerprint
-	// Identifiers of one id_type, say.
+	// Identifiers of one type, say.
 	DegreeHistogramWhere(ctx context.Context, direction, label string, atype oam.AssetType, key,
 		value string) (types.DegreeHistogram, error)
 }

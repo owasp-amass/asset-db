@@ -22,7 +22,7 @@ func TestNamesIgnoreCase(t *testing.T) {
 	namekeytest.Writes(t, store)
 	namekeytest.Fold(t, store, func(entity *types.Entity, idType, name string, first, last time.Time) {
 		_, err := neo4jdb.ExecuteQuery(ctx, store.DB, "MATCH (n:Entity {entity_id: $eid}) SET n.unique_id = $key, "+
-			"n.id_type = $idtype, n.created_at = $first, n.updated_at = $last", map[string]any{"eid": entity.ID,
+			"n.type = $idtype, n.created_at = $first, n.updated_at = $last", map[string]any{"eid": entity.ID,
 			"key": idType + ":" + name, "idtype": idType, "first": timeToNeo4jTime(first), "last": timeToNeo4jTime(last)},
 			neo4jdb.EagerResultTransformer, neo4jdb.ExecuteQueryWithDatabase(store.dbname))
 		require.NoError(t, err)

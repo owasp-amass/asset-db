@@ -23,8 +23,8 @@ type nameNode struct {
 // is namekey.Fold for Neo4j. Each name is changed in a transaction of its
 // own.
 func (neo *NeoRepository) foldNames(ctx context.Context) error {
-	result, err := neo4jdb.ExecuteQuery(ctx, neo.DB, "MATCH (n:Entity:Identifier) WHERE n.id_type IN $types "+
-		"RETURN n.entity_id AS entity, n.unique_id AS key, n.id AS name, n.id_type AS idtype "+
+	result, err := neo4jdb.ExecuteQuery(ctx, neo.DB, "MATCH (n:Entity:Identifier) WHERE n.type IN $types "+
+		"RETURN n.entity_id AS entity, n.unique_id AS key, n.id AS name, n.type AS idtype "+
 		"ORDER BY n.created_at, n.entity_id", map[string]any{"types": namekey.Types()},
 		neo4jdb.EagerResultTransformer, neo4jdb.ExecuteQueryWithDatabase(neo.dbname))
 	if err != nil {
@@ -129,8 +129,8 @@ func moveRelationships(rtype string) []string {
 
 // tagIdentityFields are the properties that tell the tags of one owner apart
 // (tagIdentity), whatever their type.
-var tagIdentityFields = []string{"ttype", "name", "property_name", "property_value", "data", "vuln_id",
-	"description", "source"}
+var tagIdentityFields = []string{"ttype", "property_name", "property_value", "data", "vuln_id",
+	"description", "data_source"}
 
 // oneOfEachTag follows a match of tags t. Of those that are the same tag on
 // the same owner it keeps the one seen last, first seen when the earliest

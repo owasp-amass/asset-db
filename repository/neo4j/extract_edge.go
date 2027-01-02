@@ -92,7 +92,7 @@ func relationshipToBasicDNSRelation(rel neo4jdb.Relationship) (*dns.BasicDNSRela
 }
 
 func relationshipToPortRelation(rel neo4jdb.Relationship) (*general.PortRelation, error) {
-	num, err := neo4jdb.GetProperty[int64](rel, "port_number")
+	num, err := neo4jdb.GetProperty[int64](rel, "port")
 	if err != nil {
 		return nil, err
 	}
@@ -104,9 +104,9 @@ func relationshipToPortRelation(rel neo4jdb.Relationship) (*general.PortRelation
 	}
 
 	return &general.PortRelation{
-		Name:       strings.ToLower(rel.Type),
-		PortNumber: port,
-		Protocol:   protocol,
+		Name:     strings.ToLower(rel.Type),
+		Port:     port,
+		Protocol: protocol,
 	}, nil
 }
 

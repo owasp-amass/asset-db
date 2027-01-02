@@ -92,7 +92,7 @@ func (r *PostgresRepository) fetchPersonByRowID(ctx context.Context, eid, rowID 
 		a.FullName = full.String
 	}
 	if first.Valid {
-		a.FirstName = first.String
+		a.GivenName = first.String
 	}
 	if family.Valid {
 		a.FamilyName = family.String
@@ -145,7 +145,7 @@ func (r *PostgresRepository) findPersonsByContent(ctx context.Context, filters d
 				a.FullName = full.String
 			}
 			if first.Valid {
-				a.FirstName = first.String
+				a.GivenName = first.String
 			}
 			if family.Valid {
 				a.FamilyName = family.String
@@ -200,7 +200,7 @@ func (r *PostgresRepository) scanPersons(ctx context.Context, query string, args
 				a.FullName = full.String
 			}
 			if first.Valid {
-				a.FirstName = first.String
+				a.GivenName = first.String
 			}
 			if family.Valid {
 				a.FamilyName = family.String

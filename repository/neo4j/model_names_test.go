@@ -53,7 +53,7 @@ func TestSchemaRenamesStoredData(t *testing.T) {
 		from, to *types.Entity
 	}{{"cloud_resource", name, resource}, {"registrant_contact", record, registrant}} {
 		_, _, err := store.CreateEdgeWithProperty(ctx, &types.Edge{Relation: &general.SimpleRelation{Name: e.label},
-			FromEntity: e.from, ToEntity: e.to}, &general.SourceProperty{Source: "RENAME", Confidence: 100})
+			FromEntity: e.from, ToEntity: e.to}, &general.SourceProperty{DataSource: "RENAME", Confidence: 100})
 		require.NoError(t, err, e.label)
 	}
 

@@ -227,7 +227,7 @@ func TestDeleteEdge(t *testing.T) {
 	})
 	assert.NoError(t, err)
 
-	tag, err := store.CreateEdgeProperty(ctx, edge, &general.SourceProperty{Source: "test", Confidence: 100})
+	tag, err := store.CreateEdgeProperty(ctx, edge, &general.SourceProperty{DataSource: "test", Confidence: 100})
 	assert.NoError(t, err)
 
 	err = store.DeleteEdge(ctx, edge.ID)
@@ -251,7 +251,7 @@ func TestCreatePortEdge(t *testing.T) {
 	assert.NoError(t, err, "create the service")
 
 	edge, err := store.CreateEdge(ctx, &types.Edge{
-		Relation:   &general.PortRelation{Name: "tcp_port_443", PortNumber: 443, Protocol: "TCP"},
+		Relation:   &general.PortRelation{Name: "tcp_port_443", Port: 443, Protocol: "TCP"},
 		FromEntity: host,
 		ToEntity:   svc,
 	})
@@ -261,7 +261,7 @@ func TestCreatePortEdge(t *testing.T) {
 	}
 
 	_, err = store.CreateEdge(ctx, &types.Edge{
-		Relation:   &general.PortRelation{Name: "tcp_port_443", PortNumber: 443, Protocol: "TCP"},
+		Relation:   &general.PortRelation{Name: "tcp_port_443", Port: 443, Protocol: "TCP"},
 		FromEntity: svc,
 		ToEntity:   host,
 	})

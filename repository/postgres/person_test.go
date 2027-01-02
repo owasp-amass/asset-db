@@ -61,7 +61,7 @@ func (suite *PostgresPersonTestSuite) TestCreateAssetForPerson() {
 	person, err := suite.db.CreateAsset(ctx, &people.Person{
 		ID:         uniqueID,
 		FullName:   fullName,
-		FirstName:  firstName,
+		GivenName:  firstName,
 		MiddleName: middleName,
 		FamilyName: familyName,
 		BirthDate:  birthdate,
@@ -90,7 +90,7 @@ func (suite *PostgresPersonTestSuite) TestCreateAssetForPerson() {
 	assert.Equal(t, found.ID, person.ID, "Person found by Entity ID does not have matching IDs")
 	assert.Equal(t, person2.ID, uniqueID, "Person found by ID does not have matching UniqueID")
 	assert.Equal(t, person2.FullName, fullName, "Person found by ID does not have matching FullName")
-	assert.Equal(t, person2.FirstName, firstName, "Person found by ID does not have matching FirstName")
+	assert.Equal(t, person2.GivenName, firstName, "Person found by ID does not have matching GivenName")
 	assert.Equal(t, person2.MiddleName, middleName, "Person found by ID does not have matching MiddleName")
 	assert.Equal(t, person2.FamilyName, familyName, "Person found by ID does not have matching FamilyName")
 	assert.Equal(t, person2.BirthDate, birthdate, "Person found by ID does not have matching BirthDate")
@@ -121,7 +121,7 @@ func (suite *PostgresPersonTestSuite) TestFindEntitiesByContentForPerson() {
 	person, err := suite.db.CreateAsset(ctx, &people.Person{
 		ID:         uniqueID,
 		FullName:   fullName,
-		FirstName:  firstName,
+		GivenName:  firstName,
 		MiddleName: middleName,
 		FamilyName: familyName,
 		BirthDate:  birthdate,
@@ -149,7 +149,7 @@ func (suite *PostgresPersonTestSuite) TestFindEntitiesByContentForPerson() {
 	assert.Equal(t, found.ID, person.ID, "Person found by content does not have matching IDs")
 	assert.Equal(t, person2.ID, uniqueID, "Person found by content does not have matching unique ID")
 	assert.Equal(t, person2.FullName, fullName, "Person found by content does not have matching full name")
-	assert.Equal(t, person2.FirstName, firstName, "Person found by content does not have matching first name")
+	assert.Equal(t, person2.GivenName, firstName, "Person found by content does not have matching first name")
 	assert.Equal(t, person2.MiddleName, middleName, "Person found by content does not have matching middle name")
 	assert.Equal(t, person2.FamilyName, familyName, "Person found by content does not have matching family name")
 	assert.Equal(t, person2.BirthDate, birthdate, "Person found by content does not have matching birthdate")
@@ -158,7 +158,7 @@ func (suite *PostgresPersonTestSuite) TestFindEntitiesByContentForPerson() {
 	for k, v := range map[string]string{
 		"unique_id":   uniqueID,
 		"full_name":   fullName,
-		"first_name":  firstName,
+		"given_name":  firstName,
 		"family_name": familyName,
 	} {
 		ents, err := suite.db.FindEntitiesByContent(ctx, oam.Person, before, 0, dbt.ContentFilters{k: v})

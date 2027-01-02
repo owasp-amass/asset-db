@@ -24,7 +24,7 @@ func (suite *PostgresEntityTagTestSuite) TestHTTPResponseProperty() {
 		Host: "www.owasp.org", Path: "/login"})
 	assert.NoError(t, err, "Failed to create the URL")
 
-	first := &oamurl.HTTPResponseProperty{Status: 200, Headers: map[string][]string{
+	first := &oamurl.HTTPResponseProperty{StatusCode: 200, Headers: map[string][]string{
 		"Set-Cookie": {"session; Secure; HttpOnly"}, "Server": {"nginx"}}}
 	tag, err := suite.db.CreateEntityProperty(ctx, u, first)
 	assert.NoError(t, err, "Failed to store the HTTP response")
@@ -33,14 +33,14 @@ func (suite *PostgresEntityTagTestSuite) TestHTTPResponseProperty() {
 	assert.NoError(t, err, "Failed to read the HTTP response back")
 	p, ok := found.Property.(*oamurl.HTTPResponseProperty)
 	assert.True(t, ok, "The tag read back is not an *oamurl.HTTPResponseProperty")
-	assert.Equal(t, first.Status, p.Status, "The status read back differs")
+	assert.Equal(t, first.StatusCode, p.StatusCode, "The status read back differs")
 	assert.Equal(t, first.Headers, p.Headers, "The headers read back differ")
 
 	again, err := suite.db.CreateEntityProperty(ctx, u, first)
 	assert.NoError(t, err, "Failed to store the same HTTP response again")
 	assert.Equal(t, tag.ID, again.ID, "The same answer made a second tag")
 
-	second := &oamurl.HTTPResponseProperty{Status: 200, Headers: map[string][]string{"Server": {"nginx/1.25"}}}
+	second := &oamurl.HTTPResponseProperty{StatusCode: 200, Headers: map[string][]string{"Server": {"nginx/1.25"}}}
 	other, err := suite.db.CreateEntityProperty(ctx, u, second)
 	assert.NoError(t, err, "Failed to store another HTTP response")
 	assert.NotEqual(t, tag.ID, other.ID, "Other headers did not make another tag")

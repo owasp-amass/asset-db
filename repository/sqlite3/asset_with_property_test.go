@@ -23,7 +23,7 @@ func TestCreateAssetWithProperty(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	src := &oamgen.SourceProperty{Source: "DNS", Confidence: 100}
+	src := &oamgen.SourceProperty{DataSource: "DNS", Confidence: 100}
 	entity, tag, err := db.CreateAssetWithProperty(ctx, &oamdns.FQDN{Name: "owasp.org"}, src)
 	assert.NoError(t, err, "Failed to create the asset with its property")
 	if !assert.NotNil(t, entity, "Entity should not be nil") || !assert.NotNil(t, tag, "Tag should not be nil") {
@@ -52,7 +52,7 @@ func TestCreateAssetWithProperty(t *testing.T) {
 	}
 
 	// a second source is a second tag on the same asset
-	other := &oamgen.SourceProperty{Source: "crt.sh", Confidence: 100}
+	other := &oamgen.SourceProperty{DataSource: "crt.sh", Confidence: 100}
 	_, otherTag, err := db.CreateAssetWithProperty(ctx, &oamdns.FQDN{Name: "owasp.org"}, other)
 	assert.NoError(t, err, "Failed to write the asset with a second source")
 	if assert.NotNil(t, otherTag, "Tag should not be nil") {

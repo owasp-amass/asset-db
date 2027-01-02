@@ -72,7 +72,7 @@ func TestPostgresSeenSince(t *testing.T) {
 	assert.Equal(t, e1.ID, e2.ID, "the same DNS record should be the same edge")
 	assert.True(t, e2.LastSeen.Equal(e1.LastSeen), "a repeated edge keeps its last-seen time in the enumeration")
 
-	src := &oamgen.SourceProperty{Source: "DNS", Confidence: 100}
+	src := &oamgen.SourceProperty{DataSource: "DNS", Confidence: 100}
 	t1, err := db.CreateEntityProperty(ctx, inRun, src)
 	if !assert.NoError(t, err, "tagging the source") {
 		return
@@ -83,7 +83,7 @@ func TestPostgresSeenSince(t *testing.T) {
 	assert.Equal(t, t1.ID, t2.ID, "the same source tag should come back")
 
 	// a change is always written
-	t3, err := db.CreateEntityProperty(ctx, inRun, &oamgen.SourceProperty{Source: "DNS", Confidence: 80})
+	t3, err := db.CreateEntityProperty(ctx, inRun, &oamgen.SourceProperty{DataSource: "DNS", Confidence: 80})
 	assert.NoError(t, err, "tagging the source with a new confidence")
 	assert.Equal(t, t1.ID, t3.ID, "a source keeps one tag per entity")
 	tags, err := db.FindEntityTags(ctx, inRun, time.Time{}, "DNS")

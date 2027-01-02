@@ -32,7 +32,7 @@ func TestCreateEdgeWithProperty(t *testing.T) {
 	assert.NoError(t, err, "Failed to create asset for the IPAddress")
 
 	rel := &oamdns.BasicDNSRelation{Name: "dns_record", Header: oamdns.RRHeader{RRType: 1, Class: 1, TTL: 3600}}
-	src := &oamgen.SourceProperty{Source: "DNS", Confidence: 100}
+	src := &oamgen.SourceProperty{DataSource: "DNS", Confidence: 100}
 	edge, tag, err := db.CreateEdgeWithProperty(ctx, &dbt.Edge{Relation: rel, FromEntity: fqdn, ToEntity: ip}, src)
 	assert.NoError(t, err, "Failed to create the edge with its property")
 	if !assert.NotNil(t, edge, "Edge should not be nil") || !assert.NotNil(t, tag, "Tag should not be nil") {

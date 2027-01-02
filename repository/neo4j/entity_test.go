@@ -178,7 +178,7 @@ func TestDeleteEntityWithItsTags(t *testing.T) {
 		ToEntity: to})
 	assert.NoError(t, err)
 
-	source := &general.SourceProperty{Source: "test", Confidence: 100}
+	source := &general.SourceProperty{DataSource: "test", Confidence: 100}
 	fromTag, err := store.CreateEntityProperty(ctx, from, source)
 	assert.NoError(t, err)
 	toTag, err := store.CreateEntityProperty(ctx, to, source)

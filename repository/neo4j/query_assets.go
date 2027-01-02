@@ -45,9 +45,9 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 	switch v := entity.Asset.(type) {
 	case *account.Account:
 		m["unique_id"] = v.ID
-		m["account_type"] = v.Type
+		m["type"] = v.Type
 		m["username"] = v.Username
-		m["account_number"] = v.Number
+		m["number"] = v.Number
 		m["balance"] = v.Balance
 		m["active"] = v.Active
 	case *oamreg.AutnumRecord:
@@ -88,7 +88,7 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["amount"] = v.Amount
 		m["reference_number"] = v.ReferenceNumber
 		m["currency"] = v.Currency
-		m["transfer_method"] = v.Method
+		m["method"] = v.Method
 		m["exchange_date"] = v.ExchangeDate
 		m["exchange_rate"] = v.ExchangeRate
 	case *contact.GeoLocation:
@@ -100,7 +100,7 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 	case *general.Identifier:
 		m["unique_id"] = v.UniqueID
 		m["id"] = v.ID
-		m["id_type"] = v.Type
+		m["type"] = v.Type
 		m["created_date"] = v.CreatedDate
 		m["updated_date"] = v.UpdatedDate
 		m["expiration_date"] = v.ExpirationDate
@@ -156,7 +156,7 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 	case *people.Person:
 		m["unique_id"] = v.ID
 		m["full_name"] = v.FullName
-		m["first_name"] = v.FirstName
+		m["given_name"] = v.GivenName
 		m["middle_name"] = v.MiddleName
 		m["family_name"] = v.FamilyName
 		m["birth_date"] = v.BirthDate
@@ -165,13 +165,13 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["type"] = v.Type
 		m["raw"] = v.Raw
 		m["e164"] = v.E164
-		m["country_abbrev"] = v.CountryAbbrev
+		m["country"] = v.Country
 		m["country_code"] = int64(v.CountryCode)
-		m["ext"] = v.Ext
+		m["extension"] = v.Extension
 	case *platform.Product:
 		m["unique_id"] = v.ID
-		m["product_name"] = v.Name
-		m["product_type"] = v.Type
+		m["name"] = v.Name
+		m["type"] = v.Type
 		m["category"] = v.Category
 		m["description"] = v.Description
 		m["country_of_origin"] = v.CountryOfOrigin
@@ -180,7 +180,7 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["release_date"] = v.ReleaseDate
 	case *platform.Service:
 		m["unique_id"] = v.ID
-		m["service_type"] = v.Type
+		m["type"] = v.Type
 		m["output"] = v.Output
 		m["output_length"] = int64(v.OutputLen)
 		m["attributes"] = ""
@@ -206,7 +206,7 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["not_before"] = v.NotBefore
 		m["not_after"] = v.NotAfter
 		m["key_usage"] = v.KeyUsage
-		m["ext_key_usage"] = v.ExtKeyUsage
+		m["extended_key_usage"] = v.ExtendedKeyUsage
 		m["signature_algorithm"] = v.SignatureAlgorithm
 		m["public_key_algorithm"] = v.PublicKeyAlgorithm
 		m["is_ca"] = v.IsCA

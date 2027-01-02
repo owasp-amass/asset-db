@@ -273,12 +273,12 @@ type regEntry struct {
 // Feel free to expand with more columns if needed.
 var contentRegistry = map[string]regEntry{
 	"account": {
-		keys: []string{"unique_id", "account_type", "username", "account_number"},
+		keys: []string{"unique_id", "type", "username", "number"},
 		colMap: map[string]string{
-			"unique_id":      "a.unique_id",
-			"account_type":   "a.account_type",
-			"username":       "a.username",
-			"account_number": "a.account_number",
+			"unique_id": "a.unique_id",
+			"type":      "a.account_type",
+			"username":  "a.username",
+			"number":    "a.account_number",
 		},
 	},
 	"autnumrecord": {
@@ -344,11 +344,11 @@ var contentRegistry = map[string]regEntry{
 		},
 	},
 	"identifier": {
-		keys: []string{"unique_id", "id", "id_type"},
+		keys: []string{"unique_id", "id", "type"},
 		colMap: map[string]string{
 			"unique_id": "a.unique_id",
 			"id":        "a.id_value",
-			"id_type":   "a.id_type",
+			"type":      "a.id_type",
 		},
 	},
 	"ipaddress": {
@@ -389,11 +389,11 @@ var contentRegistry = map[string]regEntry{
 		},
 	},
 	"person": {
-		keys: []string{"unique_id", "full_name", "first_name", "family_name"},
+		keys: []string{"unique_id", "full_name", "given_name", "family_name"},
 		colMap: map[string]string{
 			"unique_id":   "a.unique_id",
 			"full_name":   "a.full_name",
-			"first_name":  "a.first_name",
+			"given_name":  "a.first_name",
 			"family_name": "a.family_name",
 		},
 	},
@@ -405,11 +405,11 @@ var contentRegistry = map[string]regEntry{
 		},
 	},
 	"product": {
-		keys: []string{"unique_id", "product_name", "product_type"},
+		keys: []string{"unique_id", "name", "type"},
 		colMap: map[string]string{
-			"unique_id":    "a.unique_id",
-			"product_name": "a.product_name",
-			"product_type": "a.product_type",
+			"unique_id": "a.unique_id",
+			"name":      "a.product_name",
+			"type":      "a.product_type",
 		},
 	},
 	"productrelease": {
@@ -419,10 +419,10 @@ var contentRegistry = map[string]regEntry{
 		},
 	},
 	"service": {
-		keys: []string{"unique_id", "service_type"},
+		keys: []string{"unique_id", "type"},
 		colMap: map[string]string{
-			"unique_id":    "a.unique_id",
-			"service_type": "a.service_type",
+			"unique_id": "a.unique_id",
+			"type":      "a.service_type",
 		},
 	},
 	"cloudresource": {

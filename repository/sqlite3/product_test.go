@@ -131,9 +131,9 @@ func TestFindEntitiesByContentForProduct(t *testing.T) {
 	assert.Equal(t, product2.CountryOfOrigin, country, "Product found by content does not have matching country of origin")
 
 	for k, v := range map[string]string{
-		"unique_id":    uniqueID,
-		"product_name": name,
-		"product_type": ptype,
+		"unique_id": uniqueID,
+		"name":      name,
+		"type":      ptype,
 	} {
 		ents, err := db.FindEntitiesByContent(ctx, oam.Product, before, 0, dbt.ContentFilters{k: v})
 		assert.NoError(t, err, "Failed to find entities by content for the Product")

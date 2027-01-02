@@ -37,7 +37,7 @@ func TestCheck(t *testing.T) {
 
 func TestCheckKey(t *testing.T) {
 	for key, ok := range map[string]bool{
-		"name": true, "id_type": true, "a1": true, strings.Repeat("a", 64): true,
+		"name": true, "type": true, "a1": true, strings.Repeat("a", 64): true,
 		"": false, "Name": false, "1name": false, "_name": false, "na-me": false, "name'": false,
 		"name; DROP": false, strings.Repeat("a", 65): false,
 	} {

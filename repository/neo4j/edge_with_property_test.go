@@ -25,14 +25,14 @@ func TestCreateEdgeWithProperty(t *testing.T) {
 	assert.NoError(t, err, "the to entity should be stored")
 
 	_, _, err = store.CreateEdgeWithProperty(ctx, &types.Edge{Relation: &general.SimpleRelation{Name: "invalid_label"},
-		FromEntity: from, ToEntity: to}, &general.SourceProperty{Source: "DNS", Confidence: 100})
+		FromEntity: from, ToEntity: to}, &general.SourceProperty{DataSource: "DNS", Confidence: 100})
 	assert.Error(t, err, "a relation the taxonomy does not allow must be refused")
 	_, _, err = store.CreateEdgeWithProperty(ctx, &types.Edge{Relation: &general.SimpleRelation{Name: "node"},
 		FromEntity: from, ToEntity: to}, nil)
 	assert.Error(t, err, "a nil property must be refused")
 
 	edge, tag, err := store.CreateEdgeWithProperty(ctx, &types.Edge{Relation: &general.SimpleRelation{Name: "node"},
-		FromEntity: from, ToEntity: to}, &general.SourceProperty{Source: "DNS", Confidence: 100})
+		FromEntity: from, ToEntity: to}, &general.SourceProperty{DataSource: "DNS", Confidence: 100})
 	assert.NoError(t, err, "a new edge and its source should be written together")
 	assert.NotEmpty(t, edge.ID, "the new edge should have its ID")
 	assert.Equal(t, from.ID, edge.FromEntity.ID, "the edge should start at the from entity")
@@ -47,7 +47,7 @@ func TestCreateEdgeWithProperty(t *testing.T) {
 
 	time.Sleep(250 * time.Millisecond)
 	again, retag, err := store.CreateEdgeWithProperty(ctx, &types.Edge{Relation: &general.SimpleRelation{Name: "node"},
-		FromEntity: from, ToEntity: to}, &general.SourceProperty{Source: "DNS", Confidence: 90})
+		FromEntity: from, ToEntity: to}, &general.SourceProperty{DataSource: "DNS", Confidence: 90})
 	assert.NoError(t, err, "a stored edge and source should be written again")
 	assert.Equal(t, edge.ID, again.ID, "the stored edge should be answered, not a new one")
 	assert.True(t, again.LastSeen.After(edge.LastSeen), "the stored edge should record the sighting")
@@ -63,7 +63,7 @@ func TestCreateEdgeWithProperty(t *testing.T) {
 	ent, err := store.CreateEntity(ctx, &types.Entity{Asset: &dns.FQDN{Name: "with3.property.example.com"}})
 	assert.NoError(t, err, "the third entity should be stored")
 	other, otag, err := store.CreateEdgeWithProperty(ctx, &types.Edge{Relation: &general.SimpleRelation{Name: "node"},
-		FromEntity: from, ToEntity: ent}, &general.SourceProperty{Source: "DNS", Confidence: 100})
+		FromEntity: from, ToEntity: ent}, &general.SourceProperty{DataSource: "DNS", Confidence: 100})
 	assert.NoError(t, err, "a second edge with the same source should be written")
 	assert.NotEqual(t, edge.ID, other.ID, "another pair of entities should get another edge")
 	assert.NotEqual(t, tag.ID, otag.ID, "the same source on another edge should be another tag")

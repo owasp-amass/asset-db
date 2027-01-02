@@ -38,10 +38,10 @@ SELECT a.entity_id, a.id, a.created_at, a.updated_at, a.e164, a.country_code, a.
 FROM public.phone_updated_since(@since::timestamp, @limit::integer) AS a;`
 
 type phoneAttributes struct {
-	Raw           string `json:"raw,omitempty"`
-	Type          string `json:"type,omitempty"`
-	Extension     string `json:"ext,omitempty"`
-	CountryAbbrev string `json:"country_abbrev,omitempty"`
+	Raw       string `json:"raw,omitempty"`
+	Type      string `json:"type,omitempty"`
+	Extension string `json:"extension,omitempty"`
+	Country   string `json:"country,omitempty"`
 }
 
 func (r *PostgresRepository) upsertPhone(ctx context.Context, a *contact.Phone) (int64, error) {
@@ -217,7 +217,7 @@ func (r *PostgresRepository) buildPhoneEntity(eid, rid int64, createdAt, updated
 	}
 	a.Raw = attrs.Raw
 	a.Type = attrs.Type
-	a.CountryAbbrev = attrs.CountryAbbrev
+	a.Country = attrs.Country
 
 	if a.Raw == "" {
 		return nil, fmt.Errorf("phone with row ID %d is missing raw format", rid)

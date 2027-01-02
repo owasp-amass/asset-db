@@ -42,7 +42,7 @@ type tlsCertificateAttributes struct {
 	NotBefore             string   `json:"not_before,omitempty"`
 	NotAfter              string   `json:"not_after,omitempty"`
 	KeyUsage              []string `json:"key_usage,omitempty"`
-	ExtKeyUsage           []string `json:"ext_key_usage,omitempty"`
+	ExtendedKeyUsage      []string `json:"extended_key_usage,omitempty"`
 	SignatureAlgorithm    string   `json:"signature_algorithm,omitempty"`
 	PublicKeyAlgorithm    string   `json:"public_key_algorithm,omitempty"`
 	IsCA                  bool     `json:"is_ca,omitempty"`
@@ -74,8 +74,8 @@ func (r *PostgresRepository) upsertTLSCertificate(ctx context.Context, a *oamcer
 	if a.KeyUsage == nil {
 		a.KeyUsage = []string{}
 	}
-	if a.ExtKeyUsage == nil {
-		a.ExtKeyUsage = []string{}
+	if a.ExtendedKeyUsage == nil {
+		a.ExtendedKeyUsage = []string{}
 	}
 	if a.CRLDistributionPoints == nil {
 		a.CRLDistributionPoints = []string{}
@@ -236,7 +236,7 @@ func (r *PostgresRepository) buildTLSCertificateEntity(eid, rid int64, createdAt
 	a.NotBefore = attrs.NotBefore
 	a.NotAfter = attrs.NotAfter
 	a.KeyUsage = attrs.KeyUsage
-	a.ExtKeyUsage = attrs.ExtKeyUsage
+	a.ExtendedKeyUsage = attrs.ExtendedKeyUsage
 	a.SignatureAlgorithm = attrs.SignatureAlgorithm
 	a.PublicKeyAlgorithm = attrs.PublicKeyAlgorithm
 	a.IsCA = attrs.IsCA

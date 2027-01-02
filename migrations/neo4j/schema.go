@@ -89,13 +89,18 @@ func InitializeSchema(driver neo4jdb.DriverWithContext, dbname string) error {
 }
 
 // tagSourceStatements give every tag the collector it was written by
-// (source) as part of its identity: a tag stored before names none (empty).
-// A vulnerability's own data source, kept as source before, moves to
-// data_source first. Each statement changes only tags it has not changed.
+// (data_source) as part of its identity: a tag stored before names none
+// (empty). It was kept as source, and a source tag's as name. Who reported a
+// vulnerability, kept as source and then as data_source before, moves to
+// reported_by first. Each statement changes only tags it has not changed.
 var tagSourceStatements = []string{
-	"MATCH (p:VulnProperty) WHERE p.data_source IS NULL SET p.data_source = coalesce(p.source, ''), p.source = ''",
-	"MATCH (p:EntityTag) WHERE p.source IS NULL AND p.ttype <> 'SourceProperty' SET p.source = ''",
-	"MATCH (p:EdgeTag) WHERE p.source IS NULL AND p.ttype <> 'SourceProperty' SET p.source = ''",
+	"MATCH (p:VulnProperty) WHERE p.reported_by IS NULL AND p.data_source IS NULL " +
+		"SET p.reported_by = coalesce(p.source, ''), p.data_source = '' REMOVE p.source",
+	"MATCH (p:VulnProperty) WHERE p.reported_by IS NULL " +
+		"SET p.reported_by = p.data_source, p.data_source = coalesce(p.source, '') REMOVE p.source",
+	"MATCH (p:SourceProperty) WHERE p.data_source IS NULL SET p.data_source = p.name REMOVE p.name",
+	"MATCH (p:EntityTag) WHERE p.data_source IS NULL SET p.data_source = coalesce(p.source, '') REMOVE p.source",
+	"MATCH (p:EdgeTag) WHERE p.data_source IS NULL SET p.data_source = coalesce(p.source, '') REMOVE p.source",
 }
 
 func tagSources(driver neo4jdb.DriverWithContext, dbname string) error {
@@ -228,7 +233,7 @@ func entitiesContentIndexes(driver neo4jdb.DriverWithContext, dbname string) err
 		return err
 	}
 
-	err = executeQuery(driver, dbname, "CREATE INDEX product_range_index_name IF NOT EXISTS FOR (n:Product) ON (n.product_name)")
+	err = executeQuery(driver, dbname, "CREATE INDEX product_index_name IF NOT EXISTS FOR (n:Product) ON (n.name)")
 	if err != nil {
 		return err
 	}

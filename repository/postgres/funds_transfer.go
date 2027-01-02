@@ -39,7 +39,7 @@ FROM public.fundstransfer_updated_since(@since::timestamp, @limit::integer) AS a
 
 type fundsTransferAttributes struct {
 	Currency       string  `json:"currency,omitempty"`
-	TransferMethod string  `json:"transfer_method,omitempty"`
+	TransferMethod string  `json:"method,omitempty"`
 	ExchangeDate   string  `json:"exchange_date,omitempty"`
 	ExchangeRate   float64 `json:"exchange_rate,omitempty"`
 }

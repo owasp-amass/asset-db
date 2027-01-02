@@ -141,7 +141,7 @@ func TestFindEntitiesByContentForIdentifier(t *testing.T) {
 	assert.Len(t, ents, 1, "Expected to find exactly one entity by content for the Identifier")
 
 	ents, err = db.FindEntitiesByContent(ctx, oam.Identifier, before, 0, dbt.ContentFilters{
-		"id_type": idtype,
+		"type": idtype,
 	})
 	assert.NoError(t, err, "Failed to find entities by content for the Identifier")
 	assert.Len(t, ents, 1, "Expected to find exactly one entity by content for the Identifier")

@@ -42,10 +42,10 @@ WHERE id = :row_id
 LIMIT 1`
 
 type phoneAttributes struct {
-	Raw           string `json:"raw,omitempty"`
-	Type          string `json:"type,omitempty"`
-	Extension     string `json:"ext,omitempty"`
-	CountryAbbrev string `json:"country_abbrev,omitempty"`
+	Raw       string `json:"raw,omitempty"`
+	Type      string `json:"type,omitempty"`
+	Extension string `json:"extension,omitempty"`
+	Country   string `json:"country,omitempty"`
 }
 
 func (r *SqliteRepository) upsertPhone(ctx context.Context, a *contact.Phone) (int64, error) {
@@ -60,10 +60,10 @@ func (r *SqliteRepository) upsertPhone(ctx context.Context, a *contact.Phone) (i
 	}
 
 	attrs := phoneAttributes{
-		Raw:           a.Raw,
-		Type:          a.Type,
-		Extension:     a.Ext,
-		CountryAbbrev: a.CountryAbbrev,
+		Raw:       a.Raw,
+		Type:      a.Type,
+		Extension: a.Extension,
+		Country:   a.Country,
 	}
 	attrsJSON, err := json.Marshal(attrs)
 	if err != nil {
@@ -155,7 +155,7 @@ func (r *SqliteRepository) fetchPhoneByRowID(ctx context.Context, eid, rowID int
 	}
 	a.Raw = attrs.Raw
 	a.Type = attrs.Type
-	a.CountryAbbrev = attrs.CountryAbbrev
+	a.Country = attrs.Country
 
 	if a.Raw == "" {
 		return nil, fmt.Errorf("phone with row ID %d is missing raw format", rowID)

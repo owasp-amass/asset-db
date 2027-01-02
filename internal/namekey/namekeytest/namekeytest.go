@@ -65,7 +65,7 @@ func Writes(t *testing.T, repo Repo) {
 		}
 		for _, filters := range []types.ContentFilters{
 			{"unique_id": idType + ":Written ACME Corp"},
-			{"id": "WRITTEN acme CORP", "id_type": idType},
+			{"id": "WRITTEN acme CORP", "type": idType},
 		} {
 			found, err := repo.FindEntitiesByContent(ctx, oam.Identifier, time.Time{}, 0, filters)
 			require.NoError(t, err, filters)
@@ -96,7 +96,7 @@ func Fold(t *testing.T, repo Repo, old func(entity *types.Entity, idType, name s
 		return ent
 	}
 	source := func(name string) *general.SourceProperty {
-		return &general.SourceProperty{Source: name, Confidence: 100}
+		return &general.SourceProperty{DataSource: name, Confidence: 100}
 	}
 	claim := func(from, to *types.Entity, sources ...string) {
 		t.Helper()

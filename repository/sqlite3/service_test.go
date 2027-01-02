@@ -129,8 +129,8 @@ func TestFindEntitiesByContentForService(t *testing.T) {
 	assert.Equal(t, service2.Attributes, attributes, "Service found by content does not have matching attributes")
 
 	for k, v := range map[string]string{
-		"unique_id":    uniqueID,
-		"service_type": stype,
+		"unique_id": uniqueID,
+		"type":      stype,
 	} {
 		ents, err := db.FindEntitiesByContent(ctx, oam.Service, before, 0, dbt.ContentFilters{k: v})
 		assert.NoError(t, err, "Failed to find entities by content for the Service")

@@ -106,7 +106,7 @@ func TestReadTagsForEntities(t *testing.T) {
 		_, err = store.CreateEntityProperty(ctx, tagged, &general.SimpleProperty{PropertyName: "batch", PropertyValue: value})
 		assert.NoError(t, err)
 	}
-	_, err = store.CreateEntityProperty(ctx, other, &general.SourceProperty{Source: "DNS", Confidence: 80})
+	_, err = store.CreateEntityProperty(ctx, other, &general.SourceProperty{DataSource: "DNS", Confidence: 80})
 	assert.NoError(t, err)
 
 	out, err := store.ReadTagsForEntities(ctx, []string{tagged.ID, bare.ID, other.ID, "no-such-entity"})

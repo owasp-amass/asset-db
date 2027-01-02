@@ -34,7 +34,7 @@ func TestCreateAssetForTLSCertificate(t *testing.T) {
 	notbefore := time.Now().Add(-1 * time.Hour).UTC().Format("2006-01-02T15:04:05Z07:00")
 	notafter := time.Now().Add(365 * 24 * time.Hour).UTC().Format("2006-01-02T15:04:05Z07:00")
 	keyusages := []string{oamcert.KeyUsageDigitalSignature, oamcert.KeyUsageKeyEncipherment}
-	extkeyusages := []string{oamcert.ExtKeyUsageServerAuth, oamcert.ExtKeyUsageClientAuth}
+	extkeyusages := []string{oamcert.ExtendedKeyUsageServerAuth, oamcert.ExtendedKeyUsageClientAuth}
 	sigalgorithm := "SHA256-RSA"
 	pubkeyalgorithm := "RSA"
 	isca := false
@@ -50,7 +50,7 @@ func TestCreateAssetForTLSCertificate(t *testing.T) {
 		NotBefore:             notbefore,
 		NotAfter:              notafter,
 		KeyUsage:              keyusages,
-		ExtKeyUsage:           extkeyusages,
+		ExtendedKeyUsage:      extkeyusages,
 		SignatureAlgorithm:    sigalgorithm,
 		PublicKeyAlgorithm:    pubkeyalgorithm,
 		IsCA:                  isca,
@@ -110,7 +110,7 @@ func TestFindEntitiesByContentForTLSCertificate(t *testing.T) {
 	notbefore := time.Now().Add(-1 * time.Hour).UTC().Format("2006-01-02T15:04:05Z07:00")
 	notafter := time.Now().Add(365 * 24 * time.Hour).UTC().Format("2006-01-02T15:04:05Z07:00")
 	keyusages := []string{oamcert.KeyUsageDigitalSignature, oamcert.KeyUsageKeyEncipherment}
-	extkeyusages := []string{oamcert.ExtKeyUsageServerAuth, oamcert.ExtKeyUsageClientAuth}
+	extkeyusages := []string{oamcert.ExtendedKeyUsageServerAuth, oamcert.ExtendedKeyUsageClientAuth}
 	sigalgorithm := "SHA256-RSA"
 	pubkeyalgorithm := "RSA"
 	isca := false
@@ -126,7 +126,7 @@ func TestFindEntitiesByContentForTLSCertificate(t *testing.T) {
 		NotBefore:             notbefore,
 		NotAfter:              notafter,
 		KeyUsage:              keyusages,
-		ExtKeyUsage:           extkeyusages,
+		ExtendedKeyUsage:      extkeyusages,
 		SignatureAlgorithm:    sigalgorithm,
 		PublicKeyAlgorithm:    pubkeyalgorithm,
 		IsCA:                  isca,
@@ -161,7 +161,7 @@ func TestFindEntitiesByContentForTLSCertificate(t *testing.T) {
 	assert.Equal(t, certificate2.NotBefore, notbefore, "TLSCertificate found by content does not have matching not before")
 	assert.Equal(t, certificate2.NotAfter, notafter, "TLSCertificate found by content does not have matching not after")
 	assert.Equal(t, certificate2.KeyUsage, keyusages, "TLSCertificate found by content does not have matching key usages")
-	assert.Equal(t, certificate2.ExtKeyUsage, extkeyusages, "TLSCertificate found by content does not have matching ext key usages")
+	assert.Equal(t, certificate2.ExtendedKeyUsage, extkeyusages, "TLSCertificate found by content does not have matching ext key usages")
 	assert.Equal(t, certificate2.SignatureAlgorithm, sigalgorithm, "TLSCertificate found by content does not have matching signature algorithm")
 	assert.Equal(t, certificate2.PublicKeyAlgorithm, pubkeyalgorithm, "TLSCertificate found by content does not have matching public key algorithm")
 	assert.Equal(t, certificate2.IsCA, isca, "TLSCertificate found by content does not have matching is CA")

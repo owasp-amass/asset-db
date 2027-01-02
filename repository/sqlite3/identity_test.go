@@ -44,9 +44,9 @@ func TestSQLiteEdgeAndSourceIdentity(t *testing.T) {
 	assert.NoError(t, err, "reading the edges")
 	assert.Len(t, edges, 2, "both record types are read back")
 
-	t1, err := db.CreateEntityProperty(ctx, a, &oamgen.SourceProperty{Source: "DNS", Confidence: 100})
+	t1, err := db.CreateEntityProperty(ctx, a, &oamgen.SourceProperty{DataSource: "DNS", Confidence: 100})
 	require.NoError(t, err, "tagging the source")
-	t2, err := db.CreateEntityProperty(ctx, a, &oamgen.SourceProperty{Source: "DNS", Confidence: 80})
+	t2, err := db.CreateEntityProperty(ctx, a, &oamgen.SourceProperty{DataSource: "DNS", Confidence: 80})
 	require.NoError(t, err, "tagging the source with a new confidence")
 	assert.Equal(t, t1.ID, t2.ID, "a source keeps one tag per entity")
 
@@ -55,9 +55,9 @@ func TestSQLiteEdgeAndSourceIdentity(t *testing.T) {
 		assert.Equal(t, "80", tags[0].Property.Value(), "the latest confidence is kept")
 	}
 
-	et1, err := db.CreateEdgeProperty(ctx, ns, &oamgen.SourceProperty{Source: "DNS", Confidence: 100})
+	et1, err := db.CreateEdgeProperty(ctx, ns, &oamgen.SourceProperty{DataSource: "DNS", Confidence: 100})
 	require.NoError(t, err, "tagging the edge's source")
-	et2, err := db.CreateEdgeProperty(ctx, ns, &oamgen.SourceProperty{Source: "DNS", Confidence: 90})
+	et2, err := db.CreateEdgeProperty(ctx, ns, &oamgen.SourceProperty{DataSource: "DNS", Confidence: 90})
 	require.NoError(t, err, "tagging the edge's source again")
 	assert.Equal(t, et1.ID, et2.ID, "a source keeps one tag per edge")
 }

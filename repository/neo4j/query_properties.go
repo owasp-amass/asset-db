@@ -85,13 +85,13 @@ func propertyPropsMap(prop oam.Property) (map[string]interface{}, error) {
 		m["header_class"] = v.Header.Class
 		m["header_ttl"] = v.Header.TTL
 		m["data"] = v.Data
-		m["source"] = v.Source
+		m["data_source"] = v.DataSource
 	case *general.SimpleProperty:
 		m["property_name"] = v.PropertyName
 		m["property_value"] = v.PropertyValue
-		m["source"] = v.Source
+		m["data_source"] = v.DataSource
 	case *general.SourceProperty:
-		m["name"] = v.Source
+		m["data_source"] = v.DataSource
 		m["confidence"] = v.Confidence
 	case *platform.VulnProperty:
 		m["vuln_id"] = v.ID
@@ -99,13 +99,13 @@ func propertyPropsMap(prop oam.Property) (map[string]interface{}, error) {
 		m["category"] = v.Category
 		m["enumeration"] = v.Enumeration
 		m["reference"] = v.Reference
+		m["reported_by"] = v.ReportedBy
 		m["data_source"] = v.DataSource
-		m["source"] = v.Source
 	case *url.HTTPResponseProperty:
 		m["property_name"] = v.Name()
 		m["property_value"] = v.Value()
-		m["status"] = v.Status
-		m["source"] = v.Source
+		m["status_code"] = v.StatusCode
+		m["data_source"] = v.DataSource
 		if len(v.Headers) > 0 {
 			headers, err := json.Marshal(v.Headers)
 			if err != nil {

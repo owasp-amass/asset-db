@@ -19,12 +19,12 @@ func nodeToProduct(node neo4jdb.Node) (*platform.Product, error) {
 		return nil, err
 	}
 
-	name, err := neo4jdb.GetProperty[string](node, "product_name")
+	name, err := neo4jdb.GetProperty[string](node, "name")
 	if err != nil {
 		return nil, err
 	}
 
-	ptype, err := neo4jdb.GetProperty[string](node, "product_type")
+	ptype, err := neo4jdb.GetProperty[string](node, "type")
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func nodeToService(node neo4jdb.Node) (*platform.Service, error) {
 		return nil, err
 	}
 
-	stype, err := neo4jdb.GetProperty[string](node, "service_type")
+	stype, err := neo4jdb.GetProperty[string](node, "type")
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +196,7 @@ func nodeToTLSCertificate(node neo4jdb.Node) (*oamcert.TLSCertificate, error) {
 		keyUsage = append(keyUsage, s.(string))
 	}
 
-	list, err = neo4jdb.GetProperty[[]interface{}](node, "ext_key_usage")
+	list, err = neo4jdb.GetProperty[[]interface{}](node, "extended_key_usage")
 	if err != nil {
 		return nil, err
 	}
@@ -253,7 +253,7 @@ func nodeToTLSCertificate(node neo4jdb.Node) (*oamcert.TLSCertificate, error) {
 		NotBefore:             before,
 		NotAfter:              after,
 		KeyUsage:              keyUsage,
-		ExtKeyUsage:           extKeyUsage,
+		ExtendedKeyUsage:      extKeyUsage,
 		SignatureAlgorithm:    sig,
 		PublicKeyAlgorithm:    public,
 		IsCA:                  isCA,

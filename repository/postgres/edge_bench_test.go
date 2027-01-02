@@ -37,9 +37,9 @@ func BenchmarkFindEdgeByID(b *testing.B) {
 	for i := range int64(1000) {
 		edge, err := db.CreateEdge(context.Background(), &dbt.Edge{
 			Relation: &oamgen.PortRelation{
-				Name:       fmt.Sprintf("tcp_port_%d", i),
-				PortNumber: int(i),
-				Protocol:   "TCP",
+				Name:     fmt.Sprintf("tcp_port_%d", i),
+				Port:     int(i),
+				Protocol: "TCP",
 			},
 			FromEntity: fqdn,
 			ToEntity:   serv,
@@ -76,9 +76,9 @@ func BenchmarkIncomingEdges(b *testing.B) {
 		label := fmt.Sprintf("tcp_port_%d", i)
 		_, err := db.CreateEdge(context.Background(), &dbt.Edge{
 			Relation: &oamgen.PortRelation{
-				Name:       label,
-				PortNumber: int(i),
-				Protocol:   "TCP",
+				Name:     label,
+				Port:     int(i),
+				Protocol: "TCP",
 			},
 			FromEntity: fqdn,
 			ToEntity:   serv,
@@ -113,9 +113,9 @@ func BenchmarkIncomingEdgesWithSince(b *testing.B) {
 	for i := range int64(1000) {
 		_, err := db.CreateEdge(context.Background(), &dbt.Edge{
 			Relation: &oamgen.PortRelation{
-				Name:       fmt.Sprintf("tcp_port_%d", i),
-				PortNumber: int(i),
-				Protocol:   "TCP",
+				Name:     fmt.Sprintf("tcp_port_%d", i),
+				Port:     int(i),
+				Protocol: "TCP",
 			},
 			FromEntity: fqdn,
 			ToEntity:   serv,
@@ -153,9 +153,9 @@ func BenchmarkOutgoingEdges(b *testing.B) {
 		label := fmt.Sprintf("tcp_port_%d", i)
 		_, err := db.CreateEdge(context.Background(), &dbt.Edge{
 			Relation: &oamgen.PortRelation{
-				Name:       label,
-				PortNumber: int(i),
-				Protocol:   "TCP",
+				Name:     label,
+				Port:     int(i),
+				Protocol: "TCP",
 			},
 			FromEntity: fqdn,
 			ToEntity:   serv,
@@ -190,9 +190,9 @@ func BenchmarkOutgoingEdgesWithSince(b *testing.B) {
 	for i := range int64(1000) {
 		_, err := db.CreateEdge(context.Background(), &dbt.Edge{
 			Relation: &oamgen.PortRelation{
-				Name:       fmt.Sprintf("tcp_port_%d", i),
-				PortNumber: int(i),
-				Protocol:   "TCP",
+				Name:     fmt.Sprintf("tcp_port_%d", i),
+				Port:     int(i),
+				Protocol: "TCP",
 			},
 			FromEntity: fqdn,
 			ToEntity:   serv,

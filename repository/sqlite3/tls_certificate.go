@@ -52,7 +52,7 @@ type tlsCertificateAttributes struct {
 	NotBefore             string   `json:"not_before,omitempty"`
 	NotAfter              string   `json:"not_after,omitempty"`
 	KeyUsage              []string `json:"key_usage,omitempty"`
-	ExtKeyUsage           []string `json:"ext_key_usage,omitempty"`
+	ExtendedKeyUsage      []string `json:"extended_key_usage,omitempty"`
 	SignatureAlgorithm    string   `json:"signature_algorithm,omitempty"`
 	PublicKeyAlgorithm    string   `json:"public_key_algorithm,omitempty"`
 	IsCA                  bool     `json:"is_ca,omitempty"`
@@ -87,7 +87,7 @@ func (r *SqliteRepository) upsertTLSCertificate(ctx context.Context, a *oamcert.
 		NotBefore:             a.NotBefore,
 		NotAfter:              a.NotAfter,
 		KeyUsage:              a.KeyUsage,
-		ExtKeyUsage:           a.ExtKeyUsage,
+		ExtendedKeyUsage:      a.ExtendedKeyUsage,
 		SignatureAlgorithm:    a.SignatureAlgorithm,
 		PublicKeyAlgorithm:    a.PublicKeyAlgorithm,
 		IsCA:                  a.IsCA,
@@ -189,7 +189,7 @@ func (r *SqliteRepository) fetchTLSCertificateByRowID(ctx context.Context, eid, 
 	a.NotBefore = attrs.NotBefore
 	a.NotAfter = attrs.NotAfter
 	a.KeyUsage = attrs.KeyUsage
-	a.ExtKeyUsage = attrs.ExtKeyUsage
+	a.ExtendedKeyUsage = attrs.ExtendedKeyUsage
 	a.SignatureAlgorithm = attrs.SignatureAlgorithm
 	a.PublicKeyAlgorithm = attrs.PublicKeyAlgorithm
 	a.IsCA = attrs.IsCA

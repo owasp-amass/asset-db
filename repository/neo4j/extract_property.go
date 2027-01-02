@@ -78,8 +78,8 @@ func nodeToDNSRecordProperty(node neo4jdb.Node) (*dns.DNSRecordProperty, error) 
 			Class:  class,
 			TTL:    ttl,
 		},
-		Data:   data,
-		Source: optionalString(node, "source"),
+		Data:       data,
+		DataSource: optionalString(node, "data_source"),
 	}, nil
 }
 
@@ -97,7 +97,7 @@ func nodeToSimpleProperty(node neo4jdb.Node) (*general.SimpleProperty, error) {
 	return &general.SimpleProperty{
 		PropertyName:  name,
 		PropertyValue: value,
-		Source:        optionalString(node, "source"),
+		DataSource:    optionalString(node, "data_source"),
 	}, nil
 }
 
@@ -112,7 +112,7 @@ func optionalString(node neo4jdb.Node, key string) string {
 }
 
 func nodeToSourceProperty(node neo4jdb.Node) (*general.SourceProperty, error) {
-	name, err := neo4jdb.GetProperty[string](node, "name")
+	name, err := neo4jdb.GetProperty[string](node, "data_source")
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +124,7 @@ func nodeToSourceProperty(node neo4jdb.Node) (*general.SourceProperty, error) {
 	conf := int(num)
 
 	return &general.SourceProperty{
-		Source:     name,
+		DataSource: name,
 		Confidence: conf,
 	}, nil
 }
@@ -158,23 +158,23 @@ func nodeToVulnProperty(node neo4jdb.Node) (*platform.VulnProperty, error) {
 	return &platform.VulnProperty{
 		ID:          vid,
 		Description: desc,
-		DataSource:  optionalString(node, "data_source"),
+		ReportedBy:  optionalString(node, "reported_by"),
 		Category:    category,
 		Enumeration: enum,
 		Reference:   ref,
-		Source:      optionalString(node, "source"),
+		DataSource:  optionalString(node, "data_source"),
 	}, nil
 }
 
 // nodeToHTTPResponseProperty reads an HTTP response: its status and its
 // headers, kept as JSON (a node property cannot hold a map).
 func nodeToHTTPResponseProperty(node neo4jdb.Node) (*url.HTTPResponseProperty, error) {
-	status, err := neo4jdb.GetProperty[int64](node, "status")
+	status, err := neo4jdb.GetProperty[int64](node, "status_code")
 	if err != nil {
 		return nil, err
 	}
 
-	p := &url.HTTPResponseProperty{Status: int(status), Source: optionalString(node, "source")}
+	p := &url.HTTPResponseProperty{StatusCode: int(status), DataSource: optionalString(node, "data_source")}
 	if raw, err := neo4jdb.GetProperty[string](node, "headers"); err == nil && raw != "" {
 		if err := json.Unmarshal([]byte(raw), &p.Headers); err != nil {
 			return nil, err

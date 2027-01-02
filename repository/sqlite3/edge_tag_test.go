@@ -57,7 +57,7 @@ func TestCreateEdgeProperty(t *testing.T) {
 	assert.NotNil(t, edge, "Edge should not be nil")
 
 	prop := &oamgen.SourceProperty{
-		Source:     "DNS",
+		DataSource: "DNS",
 		Confidence: 100,
 	}
 	tag, err := db.CreateEdgeProperty(ctx, edge, prop)
@@ -77,7 +77,7 @@ func TestCreateEdgeProperty(t *testing.T) {
 
 	p, ok := tag.Property.(*oamgen.SourceProperty)
 	assert.True(t, ok, "Tag found by ID is not of type *oamgen.SourceProperty")
-	assert.Equal(t, prop.Source, p.Source, "SourceProperty found by ID does not have a matching Source")
+	assert.Equal(t, prop.DataSource, p.DataSource, "SourceProperty found by ID does not have a matching Source")
 	assert.Equal(t, prop.Confidence, p.Confidence, "SourceProperty found by ID does not have a matching Confidence")
 
 	err = db.DeleteEdge(ctx, edge.ID)
@@ -124,7 +124,7 @@ func TestFindEdgeTags(t *testing.T) {
 	assert.NotNil(t, edge, "Edge should not be nil")
 
 	prop1 := &oamgen.SourceProperty{
-		Source:     "DNS",
+		DataSource: "DNS",
 		Confidence: 100,
 	}
 

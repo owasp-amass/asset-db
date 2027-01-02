@@ -283,7 +283,7 @@ func TestEntityPropsMatch(t *testing.T) {
 
 	pname := "test"
 	// add a property to the entity and test for success when that property is specified
-	tag, err := db.CreateEntityProperty(ctx, fentity, &oamgen.SourceProperty{Source: pname, Confidence: 100})
+	tag, err := db.CreateEntityProperty(ctx, fentity, &oamgen.SourceProperty{DataSource: pname, Confidence: 100})
 	assert.NoError(t, err, "Failed to create entity property")
 	assert.NotNil(t, tag, "Entity property should not be nil")
 	props, ok = entityPropsMatch(db, fentity, []*Property{p})
@@ -297,7 +297,7 @@ func TestEntityPropsMatch(t *testing.T) {
 	p2, err := parseProperty("[sourceproperty:test2,confidence:100]")
 	assert.NoError(t, err, "Failed to parse second property")
 	assert.NotNil(t, p2, "Parsed second property should not be nil")
-	tag, err = db.CreateEntityProperty(ctx, fentity, &oamgen.SourceProperty{Source: pname2, Confidence: 100})
+	tag, err = db.CreateEntityProperty(ctx, fentity, &oamgen.SourceProperty{DataSource: pname2, Confidence: 100})
 	assert.NoError(t, err, "Failed to create second entity property")
 	assert.NotNil(t, tag, "Second entity property should not be nil")
 	props, ok = entityPropsMatch(db, fentity, []*Property{p, p2})
@@ -360,7 +360,7 @@ func TestEdgePropsMatch(t *testing.T) {
 	assert.Equal(t, 0, len(props), "Expected no matching properties when none are associated")
 
 	// add a property to the edge and test for success when that property is specified
-	tag, err := db.CreateEdgeProperty(ctx, edge1, &oamgen.SourceProperty{Source: pname, Confidence: 100})
+	tag, err := db.CreateEdgeProperty(ctx, edge1, &oamgen.SourceProperty{DataSource: pname, Confidence: 100})
 	assert.NoError(t, err, "Failed to create edge property")
 	assert.NotNil(t, tag, "Edge property should not be nil")
 	props, ok = edgePropsMatch(db, edge1, []*Property{p})
@@ -374,7 +374,7 @@ func TestEdgePropsMatch(t *testing.T) {
 	p2, err := parseProperty("[sourceproperty:test2,confidence:100]")
 	assert.NoError(t, err, "Failed to parse second property")
 	assert.NotNil(t, p2, "Parsed second property should not be nil")
-	tag, err = db.CreateEdgeProperty(ctx, edge1, &oamgen.SourceProperty{Source: pname2, Confidence: 100})
+	tag, err = db.CreateEdgeProperty(ctx, edge1, &oamgen.SourceProperty{DataSource: pname2, Confidence: 100})
 	assert.NoError(t, err, "Failed to create second edge property")
 	assert.NotNil(t, tag, "Second edge property should not be nil")
 	props, ok = edgePropsMatch(db, edge1, []*Property{p, p2})

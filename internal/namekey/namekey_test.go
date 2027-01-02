@@ -45,8 +45,8 @@ func TestIdentifier(t *testing.T) {
 func TestFilters(t *testing.T) {
 	for name, c := range map[string]struct{ in, want types.ContentFilters }{
 		"by key":       {types.ContentFilters{"unique_id": "org_name:ACME: Corp"}, types.ContentFilters{"unique_id": "org_name:acme: corp"}},
-		"by name":      {types.ContentFilters{"id": "Acme", "id_type": "legal_name"}, types.ContentFilters{"unique_id": "legal_name:acme", "id_type": "legal_name"}},
-		"another type": {types.ContentFilters{"id": "AbC", "id_type": "lei"}, types.ContentFilters{"id": "AbC", "id_type": "lei"}},
+		"by name":      {types.ContentFilters{"id": "Acme", "type": "legal_name"}, types.ContentFilters{"unique_id": "legal_name:acme", "type": "legal_name"}},
+		"another type": {types.ContentFilters{"id": "AbC", "type": "lei"}, types.ContentFilters{"id": "AbC", "type": "lei"}},
 		"another key":  {types.ContentFilters{"unique_id": "lei:AbC"}, types.ContentFilters{"unique_id": "lei:AbC"}},
 		"only an ID":   {types.ContentFilters{"id": "AbC"}, types.ContentFilters{"id": "AbC"}},
 	} {

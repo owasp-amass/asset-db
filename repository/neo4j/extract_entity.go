@@ -111,7 +111,7 @@ func nodeToAccount(node neo4jdb.Node) (*account.Account, error) {
 		return nil, err
 	}
 
-	atype, err := neo4jdb.GetProperty[string](node, "account_type")
+	atype, err := neo4jdb.GetProperty[string](node, "type")
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +121,7 @@ func nodeToAccount(node neo4jdb.Node) (*account.Account, error) {
 		return nil, err
 	}
 
-	number, err := neo4jdb.GetProperty[string](node, "account_number")
+	number, err := neo4jdb.GetProperty[string](node, "number")
 	if err != nil {
 		return nil, err
 	}
@@ -206,7 +206,7 @@ func nodeToFundsTransfer(node neo4jdb.Node) (*financial.FundsTransfer, error) {
 		return nil, err
 	}
 
-	method, err := neo4jdb.GetProperty[string](node, "transfer_method")
+	method, err := neo4jdb.GetProperty[string](node, "method")
 	if err != nil {
 		return nil, err
 	}
@@ -272,7 +272,7 @@ func nodeToIdentifier(node neo4jdb.Node) (*general.Identifier, error) {
 		return nil, err
 	}
 
-	idtype, err := neo4jdb.GetProperty[string](node, "id_type")
+	idtype, err := neo4jdb.GetProperty[string](node, "type")
 	if err != nil {
 		return nil, err
 	}

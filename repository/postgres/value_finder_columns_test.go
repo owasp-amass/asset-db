@@ -28,7 +28,7 @@ func TestPostgresFindEntitiesByAttributeInColumns(t *testing.T) {
 
 	for _, a := range []oam.Asset{
 		&oamorg.Organization{ID: "columns-org-1", Name: "Columnar Widgets Cooperative"},
-		&oampeople.Person{ID: "columns-person-1", FullName: "Quillon Columnar", FirstName: "Quillon",
+		&oampeople.Person{ID: "columns-person-1", FullName: "Quillon Columnar", GivenName: "Quillon",
 			FamilyName: "Columnar"},
 		&oamcontact.Phone{Raw: "+1 315 555 0188", E164: "+13155550188", CountryCode: 1},
 		&oamdns.FQDN{Name: "www.columnar.example"},
