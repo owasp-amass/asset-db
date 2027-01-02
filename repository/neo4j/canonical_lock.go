@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 )
 
 // canonicalLocks serializes WithCanonicalLock callers that share a key within

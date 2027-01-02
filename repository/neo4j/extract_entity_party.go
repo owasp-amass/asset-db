@@ -5,7 +5,7 @@
 package neo4j
 
 import (
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	"github.com/owasp-amass/open-asset-model/contact"
 	"github.com/owasp-amass/open-asset-model/org"
 	"github.com/owasp-amass/open-asset-model/people"

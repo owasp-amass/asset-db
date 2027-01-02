@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	oam "github.com/owasp-amass/open-asset-model"
 )
 
@@ -38,7 +38,7 @@ func RelationTypes() []string {
 // last written, so the change reader asks each type for what changed since a
 // time and reads only those. Neo4j indexes a relationship property for one
 // type at a time; a type the model does not define stays unindexed.
-func relationTimeIndexes(driver neo4jdb.DriverWithContext, dbname string) error {
+func relationTimeIndexes(driver neo4jdb.Driver, dbname string) error {
 	for _, rtype := range RelationTypes() {
 		query := "CREATE INDEX rel_" + strings.ToLower(rtype) + "_updated_at IF NOT EXISTS FOR ()-[r:" +
 			rtype + "]-() ON (r.updated_at)"

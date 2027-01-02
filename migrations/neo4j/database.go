@@ -7,7 +7,7 @@ package neo4j
 import (
 	"strings"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 )
 
 // CreateDatabase creates the named database and starts it, if it is not
@@ -15,7 +15,7 @@ import (
 // only Neo4j Enterprise can create one: on Community edition the commands
 // fail, and a database that is missing is reported by the first query on it.
 // The default database (an empty name, or neo4j) is always there.
-func CreateDatabase(driver neo4jdb.DriverWithContext, dbname string) {
+func CreateDatabase(driver neo4jdb.Driver, dbname string) {
 	for _, stmt := range databaseStatements(dbname) {
 		_ = executeQuery(driver, "system", stmt)
 	}

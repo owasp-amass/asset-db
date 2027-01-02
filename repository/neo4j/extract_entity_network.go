@@ -7,7 +7,7 @@ package neo4j
 import (
 	"net/netip"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	"github.com/owasp-amass/open-asset-model/dns"
 	oamnet "github.com/owasp-amass/open-asset-model/network"
 	oamreg "github.com/owasp-amass/open-asset-model/registration"

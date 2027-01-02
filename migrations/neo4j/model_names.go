@@ -7,7 +7,7 @@ package neo4j
 import (
 	"strings"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 )
 
 // renamedNodes give the nodes stored under an earlier Open Asset Model the
@@ -84,7 +84,7 @@ func (r renamedRelation) statements() []string {
 
 // renameModel gives stored data the names of the current model. Nodes come
 // first: a relationship is told apart by the type it leads to now.
-func renameModel(driver neo4jdb.DriverWithContext, dbname string) error {
+func renameModel(driver neo4jdb.Driver, dbname string) error {
 	stmts := append([]string{}, renamedNodes...)
 	for _, r := range renamedRelations {
 		stmts = append(stmts, r.statements()...)

@@ -7,7 +7,7 @@ package neo4j
 import (
 	"encoding/json"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	oamcert "github.com/owasp-amass/open-asset-model/certificate"
 	"github.com/owasp-amass/open-asset-model/platform"
 	"github.com/owasp-amass/open-asset-model/url"

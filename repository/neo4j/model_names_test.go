@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	neomigrations "github.com/owasp-amass/asset-db/migrations/neo4j"
 	"github.com/owasp-amass/asset-db/types"
 	oam "github.com/owasp-amass/open-asset-model"

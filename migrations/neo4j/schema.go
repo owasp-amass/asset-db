@@ -7,12 +7,12 @@ package neo4j
 import (
 	"context"
 
-	neo4jdb "github.com/neo4j/neo4j-go-driver/v5/neo4j"
+	neo4jdb "github.com/neo4j/neo4j-go-driver/v6/neo4j"
 )
 
 // InitializeSchema creates the database if it is missing (CreateDatabase),
 // then its constraints and indexes.
-func InitializeSchema(driver neo4jdb.DriverWithContext, dbname string) error {
+func InitializeSchema(driver neo4jdb.Driver, dbname string) error {
 	CreateDatabase(driver, dbname)
 
 	err := executeQuery(driver, dbname, "CREATE CONSTRAINT constraint_entities_entity_id IF NOT EXISTS FOR (n:Entity) REQUIRE n.entity_id IS UNIQUE")
@@ -103,7 +103,7 @@ var tagSourceStatements = []string{
 	"MATCH (p:EdgeTag) WHERE p.data_source IS NULL SET p.data_source = coalesce(p.source, '') REMOVE p.source",
 }
 
-func tagSources(driver neo4jdb.DriverWithContext, dbname string) error {
+func tagSources(driver neo4jdb.Driver, dbname string) error {
 	for _, stmt := range tagSourceStatements {
 		if err := executeQuery(driver, dbname, stmt); err != nil {
 			return err
@@ -112,7 +112,7 @@ func tagSources(driver neo4jdb.DriverWithContext, dbname string) error {
 	return nil
 }
 
-func entitiesContentIndexes(driver neo4jdb.DriverWithContext, dbname string) error {
+func entitiesContentIndexes(driver neo4jdb.Driver, dbname string) error {
 	err := executeQuery(driver, dbname, "CREATE CONSTRAINT constraint_account_content_unique_id IF NOT EXISTS FOR (n:Account) REQUIRE n.unique_id IS UNIQUE")
 	if err != nil {
 		return err
@@ -311,7 +311,7 @@ func entitiesContentIndexes(driver neo4jdb.DriverWithContext, dbname string) err
 	return nil
 }
 
-func executeQuery(driver neo4jdb.DriverWithContext, dbname, query string) error {
+func executeQuery(driver neo4jdb.Driver, dbname, query string) error {
 	_, err := neo4jdb.ExecuteQuery(context.Background(), driver,
 		query, nil, neo4jdb.EagerResultTransformer, neo4jdb.ExecuteQueryWithDatabase(dbname))
 	return err

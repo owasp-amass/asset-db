@@ -3,17 +3,17 @@ module github.com/owasp-amass/asset-db
 go 1.27.3
 
 require (
-	github.com/caffix/queue v0.4.1-0.20260303044231-38e3190f084d
-	github.com/caffix/stringset v0.2.1-0.20260303044338-0122c4694af1
+	github.com/caffix/queue v0.4.1-0.20261024025115-6facdac4cb31
+	github.com/caffix/stringset v0.2.1-0.20261024023700-d473a986fc28
 	github.com/google/uuid v1.6.1-0.20241114170450-2d3c2a9cc518
-	github.com/jackc/pgx/v5 v5.13.0
-	github.com/neo4j/neo4j-go-driver/v5 v5.28.7
-	github.com/owasp-amass/open-asset-model v0.15.2-0.20270102015926-8e316015a419
+	github.com/jackc/pgx/v5 v5.14.1
+	github.com/neo4j/neo4j-go-driver/v6 v6.4.0
+	github.com/owasp-amass/open-asset-model v0.15.2-0.20270102191947-c85ccc7117e5
 	github.com/rubenv/sql-migrate v1.8.1
 	github.com/stretchr/testify v1.12.2-0.20260924145934-87a7b9d57689
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
-	gorm.io/driver/postgres v1.6.0
-	gorm.io/gorm v1.31.2-0.20260131083940-4380dd6dd1a5
+	gorm.io/driver/postgres v1.6.3
+	gorm.io/gorm v1.31.2
 	modernc.org/sqlite v1.64.0
 )
 
@@ -38,7 +38,7 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
-	github.com/go-sql-driver/mysql v1.9.3 // indirect
+	github.com/go-sql-driver/mysql v1.11.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/puddle/v2 v2.2.4 // indirect
@@ -62,7 +62,7 @@ require (
 	github.com/opencontainers/image-spec v1.1.1 // indirect
 	github.com/power-devops/perfstat v0.0.0-20260916203055-22a1a467d9f0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	github.com/shirou/gopsutil/v4 v4.26.11 // indirect
+	github.com/shirou/gopsutil/v4 v4.26.12 // indirect
 	github.com/sirupsen/logrus v1.10.2 // indirect
 	github.com/testcontainers/testcontainers-go v0.45.0 // indirect
 	github.com/tklauser/go-sysconf v0.4.0 // indirect
