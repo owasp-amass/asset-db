@@ -146,4 +146,4 @@ Bug reports and ideas are welcome as
 
 ## License
 
-[Apache License 2.0](LICENSE). Copyright © Jeff Foley 2017-2026.
+[Apache License 2.0](LICENSE). Copyright © Jeff Foley 2017-2027.
