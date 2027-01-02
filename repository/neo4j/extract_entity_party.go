@@ -128,6 +128,16 @@ func nodeToOrganization(node neo4jdb.Node) (*org.Organization, error) {
 		return nil, err
 	}
 
+	// target_markets was added later; a node written before it, or for an
+	// organization with none, lacks the property
+	list, _ := neo4jdb.GetProperty[[]any](node, "target_markets")
+	var markets []string
+	for _, v := range list {
+		if s, ok := v.(string); ok {
+			markets = append(markets, s)
+		}
+	}
+
 	num, err := neo4jdb.GetProperty[int64](node, "headcount")
 	if err != nil {
 		return nil, err
@@ -142,6 +152,7 @@ func nodeToOrganization(node neo4jdb.Node) (*org.Organization, error) {
 		Jurisdiction:   juris,
 		RegistrationID: regid,
 		Industry:       industry,
+		TargetMarkets:  markets,
 		Active:         active,
 		NonProfit:      nonprofit,
 		Headcount:      employees,

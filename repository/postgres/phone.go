@@ -218,6 +218,7 @@ func (r *PostgresRepository) buildPhoneEntity(eid, rid int64, createdAt, updated
 	a.Raw = attrs.Raw
 	a.Type = attrs.Type
 	a.Country = attrs.Country
+	a.Extension = attrs.Extension
 
 	if a.Raw == "" {
 		return nil, fmt.Errorf("phone with row ID %d is missing raw format", rid)

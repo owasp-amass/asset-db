@@ -289,6 +289,11 @@ func entitiesContentIndexes(driver neo4jdb.DriverWithContext, dbname string) err
 	}
 
 	// Value searches (repository.ValueFinder) match certificates by key identifier.
+	err = executeQuery(driver, dbname, "CREATE INDEX tls_range_index_public_key_sha256 IF NOT EXISTS FOR (n:TLSCertificate) ON (n.public_key_sha256)")
+	if err != nil {
+		return err
+	}
+
 	err = executeQuery(driver, dbname, "CREATE INDEX tls_range_index_subject_key_id IF NOT EXISTS FOR (n:TLSCertificate) ON (n.subject_key_id)")
 	if err != nil {
 		return err

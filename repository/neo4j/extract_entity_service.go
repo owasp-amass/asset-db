@@ -241,9 +241,11 @@ func nodeToTLSCertificate(node neo4jdb.Node) (*oamcert.TLSCertificate, error) {
 		return nil, err
 	}
 
-	// public_key_sha256 was added later; nodes written before it lack the
-	// property, so a missing value is empty rather than an error.
+	// public_key_sha256 and public_key_bits were added later; nodes written
+	// before them lack the properties, so a missing value is empty rather than
+	// an error.
 	publicKeyHash, _ := neo4jdb.GetProperty[string](node, "public_key_sha256")
+	publicKeyBits, _ := neo4jdb.GetProperty[int64](node, "public_key_bits")
 
 	return &oamcert.TLSCertificate{
 		Version:               version,
@@ -261,6 +263,7 @@ func nodeToTLSCertificate(node neo4jdb.Node) (*oamcert.TLSCertificate, error) {
 		SubjectKeyID:          subjectKey,
 		AuthorityKeyID:        autorityKey,
 		PublicKeySHA256:       publicKeyHash,
+		PublicKeyBits:         int(publicKeyBits),
 	}, nil
 }
 

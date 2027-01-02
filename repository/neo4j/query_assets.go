@@ -150,6 +150,7 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["jurisdiction"] = v.Jurisdiction
 		m["registration_id"] = v.RegistrationID
 		m["industry"] = v.Industry
+		m["target_markets"] = v.TargetMarkets
 		m["active"] = v.Active
 		m["non_profit"] = v.NonProfit
 		m["headcount"] = int64(v.Headcount)
@@ -214,6 +215,7 @@ func entityPropsMap(entity *types.Entity) (map[string]interface{}, error) {
 		m["subject_key_id"] = v.SubjectKeyID
 		m["authority_key_id"] = v.AuthorityKeyID
 		m["public_key_sha256"] = v.PublicKeySHA256
+		m["public_key_bits"] = v.PublicKeyBits
 	case *url.URL:
 		m["url"] = urlkey.Key(v.Raw)
 		m["scheme"] = v.Scheme
